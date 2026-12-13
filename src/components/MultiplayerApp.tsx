@@ -239,7 +239,7 @@ export default function MultiplayerApp() {
         <div className="card card--padded">
           <div className="section-header stack stack--xs">
             <h1 className="display-title">MULTIPLAYER</h1>
-            <p className="muted">Outwit your friends — don't fall for the bait.</p>
+            <p className="muted">Same questions. Twenty seconds.</p>
           </div>
 
           <div className="mode-tabs" role="tablist">

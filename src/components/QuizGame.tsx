@@ -176,7 +176,7 @@ export default function QuizGame() {
     return (
       <div className="status-screen">
         <div className="spinner" />
-        <p className="mono-meta">SHUFFLING THE TRICKS…</p>
+        <p className="mono-meta">DRAWING QUESTIONS…</p>
       </div>
     );
   }
@@ -391,7 +391,7 @@ export default function QuizGame() {
                 "Correct! +1"
               ) : (
                 <>
-                  Tricked —{" "}
+                  Not quite —{" "}
                   <span className="answer-status-detail">
                     Answer: {currentQuestion.correct_answer}
                   </span>

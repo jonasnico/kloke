@@ -218,7 +218,7 @@ export default function MultiplayerGame({
                 </>
               ) : (
                 <>
-                  Tricked —{" "}
+                  Not quite —{" "}
                   <span className="answer-status-detail">
                     Answer: {gameState.correctAnswer}
                   </span>

@@ -3,6 +3,6 @@ import react from "@astrojs/react";
 
 export default defineConfig({
   site: "https://jonasnico.github.io",
-  base: "/quizzer",
+  base: "/kloke",
   integrations: [react()],
 });

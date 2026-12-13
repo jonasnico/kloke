@@ -226,7 +226,7 @@ export default function MultiplayerLobby({
             )}
           </button>
         ) : (
-          <p className="muted">Waiting for the host to deal…</p>
+          <p className="muted">Waiting for the host…</p>
         )}
       </div>
     </div>
