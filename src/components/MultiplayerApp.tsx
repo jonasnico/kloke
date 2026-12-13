@@ -237,8 +237,9 @@ export default function MultiplayerApp() {
     return (
       <div className="page-narrow">
         <div className="card card--padded">
-          <div className="section-header">
+          <div className="section-header stack stack--xs">
             <h1 className="display-title">MULTIPLAYER</h1>
+            <p className="muted">Outwit your friends — don't fall for the bait.</p>
           </div>
 
           <div className="mode-tabs" role="tablist">

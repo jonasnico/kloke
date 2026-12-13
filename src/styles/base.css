@@ -1,0 +1,120 @@
+@layer reset {
+  :where(
+      html,
+      body,
+      header,
+      main,
+      footer,
+      nav,
+      div,
+      section,
+      form,
+      label,
+      input,
+      select,
+      button,
+      a,
+      p,
+      h1,
+      h2,
+      h3,
+      span,
+      svg
+    ) {
+    box-sizing: border-box;
+  }
+
+  body,
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+}
+
+@layer tokens {
+  :root {
+    color-scheme: light dark;
+
+    --color-bg: light-dark(#f7f4ee, #070711);
+    --color-surface: light-dark(#ffffff, #0f0f1e);
+    --color-surface-2: light-dark(#ede9e0, #16162b);
+    --color-border: light-dark(#d5cfc3, #2a2a48);
+    --color-gold: light-dark(#b97208, #f5a623);
+    --color-gold-hover: light-dark(#d0820b, #ffbe45);
+    --color-green: light-dark(#007a44, #00cf72);
+    --color-red: light-dark(#c41830, #ff2d55);
+    --color-text: light-dark(#1a1610, #eeeeff);
+    --color-text-dim: light-dark(#62594b, #8585ad);
+    --color-dot: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.04));
+    --color-overlay: light-dark(rgba(247, 244, 238, 0.88), rgba(7, 7, 17, 0.88));
+    --color-header-bg: light-dark(rgba(247, 244, 238, 0.78), rgba(7, 7, 17, 0.78));
+
+    --color-gold-dim: color-mix(in oklab, var(--color-gold) 12%, transparent);
+    --color-gold-glow: color-mix(in oklab, var(--color-gold) 32%, transparent);
+    --color-green-dim: color-mix(in oklab, var(--color-green) 14%, transparent);
+    --color-red-dim: color-mix(in oklab, var(--color-red) 14%, transparent);
+
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-pill: 999px;
+
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+    --font-display: "Bebas Neue", sans-serif;
+    --font-mono: "Space Mono", monospace;
+    --font-body: "Outfit", sans-serif;
+
+    accent-color: var(--color-gold);
+  }
+
+  html[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html,
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    min-block-size: 100vh;
+    min-block-size: 100dvb;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(
+      circle at 1px 1px,
+      var(--color-dot) 1px,
+      transparent 0
+    );
+    background-size: 28px 28px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  :where(button, a, [role="button"], input, select) {
+    touch-action: manipulation;
+  }
+
+  :where(button, a, select, input):focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+}

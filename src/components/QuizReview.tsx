@@ -71,8 +71,8 @@ export default function QuizReview() {
   const { questions, quizState, shuffledOptions } = reviewData;
 
   return (
-    <div className="page-review stack" style={{ "--gap": "1.5rem" } as React.CSSProperties}>
-      <div className="card stack" style={{ "--gap": "1.25rem" } as React.CSSProperties}>
+    <div className="page-review stack stack--xl">
+      <div className="card stack stack--lg">
         <div className="row-start">
           <h1 className="display-title">QUIZ ANSWERS</h1>
           <div className="text-right">
@@ -101,7 +101,7 @@ export default function QuizReview() {
           return (
             <div key={index} id={`q-${index + 1}`} className="card stack">
               <div className="row-start">
-                <div className="flex-1 stack" style={{ "--gap": "0.5rem" } as React.CSSProperties}>
+                <div className="flex-1 stack stack--xs">
                   <div className="row row-wrap">
                     <span className="mono-meta">Q{index + 1}</span>
                     <span className={`badge ${getDifficultyClass(question.difficulty)}`}>
@@ -116,7 +116,7 @@ export default function QuizReview() {
                 </span>
               </div>
 
-              <div className="stack" style={{ "--gap": "0.5rem" } as React.CSSProperties}>
+              <div className="stack stack--xs">
                 {options.map((option) => {
                   const isCorrectOption = option === question.correct_answer;
                   const isUserWrongAnswer = option === userAnswer && !isCorrect;

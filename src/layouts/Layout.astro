@@ -5,7 +5,7 @@ export interface Props {
   title?: string;
 }
 
-const { title = "Quizzer" } = Astro.props;
+const { title = "KLOKE" } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const pathname = Astro.url.pathname.replace(/\/$/, "");
 const isMultiplayer = pathname.endsWith("/multiplayer");
@@ -18,7 +18,7 @@ const isSolo = !isMultiplayer;
     <meta charset="UTF-8" />
     <meta
       name="description"
-      content="Test your knowledge with this interactive quiz!"
+      content="KLOKE — Solo and real-time multiplayer trivia."
     />
     <meta
       name="viewport"
@@ -61,15 +61,27 @@ const isSolo = !isMultiplayer;
         <div class="header-inner">
           <a href={`${base}/`} class="brand-link">
             <svg
-              width="20"
-              height="20"
+              class="brand-mark"
+              width="22"
+              height="22"
               viewBox="0 0 24 24"
               fill="currentColor"
               aria-hidden="true"
             >
-              <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />
+              <path
+                class="brand-horn-left"
+                d="M6.2 15.2C3.2 12.1 3.1 6.8 6.8 3c-.6 3.7.8 6.7 3.2 8.4L6.2 15.2Z"
+              />
+              <path
+                class="brand-horn-right"
+                d="M17.8 15.2c3-3.1 3.1-8.4-.6-12.2.6 3.7-.8 6.7-3.2 8.4l3.8 3.8Z"
+              />
+              <path
+                class="brand-spark"
+                d="M12 8.5 15.2 14.8 12 21 8.8 14.8 12 8.5Z"
+              />
             </svg>
-            QUIZZER
+            KLOKE
           </a>
           <nav class="site-nav" aria-label="Primary">
             <a

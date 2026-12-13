@@ -4,7 +4,7 @@ import {
   getResultsHeadline,
   rankPlayers,
 } from "../utils/rankings";
-import { TrophyIcon } from "./Icons";
+import { KlokeMarkIcon, TrophyIcon } from "./Icons";
 
 interface MultiplayerResultsProps {
   roomId: string;
@@ -33,9 +33,13 @@ export default function MultiplayerResults({
 
   return (
     <div className="page-medium stack">
-      <div className="card card--hero stack" style={{ "--gap": "0.85rem" } as React.CSSProperties}>
+      <div className="card card--hero stack stack--md">
         <div className="hero-emblem">
-          <TrophyIcon size={30} />
+          {headline.isTie || !headline.hasWinner ? (
+            <KlokeMarkIcon size={30} />
+          ) : (
+            <TrophyIcon size={30} />
+          )}
         </div>
         <h1 className="display-title display-title--lg">{headline.title}</h1>
         <p className="muted">{headline.subtitle}</p>
@@ -70,7 +74,7 @@ export default function MultiplayerResults({
 
       <div className="card stack">
         <p className="label">Final Standings</p>
-        <div className="stack" style={{ "--gap": "0.5rem" } as React.CSSProperties}>
+        <div className="stack stack--xs">
           {ranked.map(({ player, rank, isTied, isLeader }) => (
             <div
               key={player.id}

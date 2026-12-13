@@ -176,7 +176,7 @@ export default function QuizGame() {
     return (
       <div className="status-screen">
         <div className="spinner" />
-        <p className="mono-meta">LOADING QUIZ…</p>
+        <p className="mono-meta">SHUFFLING THE TRICKS…</p>
       </div>
     );
   }
@@ -220,7 +220,7 @@ export default function QuizGame() {
           </div>
         )}
 
-        <div className="card card--hero stack" style={{ "--gap": "1.5rem" } as React.CSSProperties}>
+        <div className="card card--hero stack stack--xl">
           <div className="score-ring">
             <svg viewBox="0 0 136 136" aria-hidden="true">
               <circle cx="68" cy="68" r={ringRadius} className="score-ring-track" />
@@ -239,7 +239,7 @@ export default function QuizGame() {
             </div>
           </div>
 
-          <div className="stack" style={{ "--gap": "0.35rem" } as React.CSSProperties}>
+          <div className="stack stack--xs">
             <h1 className="display-title display-title--lg">{tierTitle}</h1>
             <p className="muted">
               You answered {quizState.score} of {questions.length} questions correctly
@@ -263,7 +263,7 @@ export default function QuizGame() {
             </div>
           </div>
 
-          <div className="stack" style={{ "--gap": "0.5rem" } as React.CSSProperties}>
+          <div className="stack stack--xs">
             <p className="label">Question Breakdown</p>
             <div className="run-strip">
               {questions.map((q, idx) => {
@@ -309,7 +309,7 @@ export default function QuizGame() {
     <div className="page-wide stack">
       <div className="card stack">
         <div className="row-between">
-          <div className="stack" style={{ "--gap": "0.2rem" } as React.CSSProperties}>
+          <div className="stack stack--2xs">
             <p className="label">
               {formatQuestionNumber(
                 quizState.currentQuestionIndex,
@@ -337,14 +337,17 @@ export default function QuizGame() {
         </div>
       </div>
 
-      <div className="card stack" style={{ "--gap": "1.25rem" } as React.CSSProperties}>
+      <div
+        key={quizState.currentQuestionIndex}
+        className="card question-stage stack stack--lg"
+      >
         <div className="row">
           <span className={`badge ${getDifficultyClass(currentQuestion.difficulty)}`}>
             {currentQuestion.difficulty}
           </span>
         </div>
         <h1 className="question-text">{currentQuestion.question}</h1>
-        <div className="stack" style={{ "--gap": "0.6rem" } as React.CSSProperties}>
+        <div className="stack stack--sm">
           {options.map((option, idx) => {
             const isCorrectOption = option === currentQuestion.correct_answer;
             const isPickedWrong = hasAnswered && userAnswer === option && !isCorrectOption;
@@ -388,7 +391,7 @@ export default function QuizGame() {
                 "Correct! +1"
               ) : (
                 <>
-                  Incorrect —{" "}
+                  Tricked —{" "}
                   <span className="answer-status-detail">
                     Answer: {currentQuestion.correct_answer}
                   </span>

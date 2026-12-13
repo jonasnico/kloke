@@ -115,6 +115,21 @@ export const CopyIcon = ({ size = 14, className }: IconProps) => (
   </svg>
 );
 
+export const KlokeMarkIcon = ({ size = 28, className }: IconProps) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden="true"
+    className={className}
+  >
+    <path d="M6.2 15.2C3.2 12.1 3.1 6.8 6.8 3c-.6 3.7.8 6.7 3.2 8.4L6.2 15.2Z" />
+    <path d="M17.8 15.2c3-3.1 3.1-8.4-.6-12.2.6 3.7-.8 6.7-3.2 8.4l3.8 3.8Z" />
+    <path d="M12 8.5 15.2 14.8 12 21 8.8 14.8 12 8.5Z" />
+  </svg>
+);
+
 export const LinkIcon = ({ size = 14, className }: IconProps) => (
   <svg
     width={size}

@@ -54,8 +54,8 @@ export const getResultsHeadline = (
   const topScore = ranked[0]?.player.score ?? 0;
   if (ranked.length === 0 || topScore === 0) {
     return {
-      title: "NO WINNERS",
-      subtitle: `Everyone finished at 0/${totalQuestions}`,
+      title: "LOKE WINS",
+      subtitle: `Everyone fell for it — 0/${totalQuestions}`,
       isTie: ranked.length > 1,
       hasWinner: false,
     };
@@ -65,7 +65,7 @@ export const getResultsHeadline = (
   if (leaders.length > 1) {
     return {
       title: "IT'S A TIE!",
-      subtitle: `${formatNameList(leaders.map((l) => l.player.name))} tied at ${topScore}/${totalQuestions}`,
+      subtitle: `Loke smiles — ${formatNameList(leaders.map((l) => l.player.name))} tied at ${topScore}/${totalQuestions}`,
       isTie: true,
       hasWinner: true,
     };
@@ -98,8 +98,8 @@ export const calculateBestStreak = (
 };
 
 export const getPerformanceTier = (percentage: number): string => {
-  if (percentage === 100) return "PERFECT RUN";
-  if (percentage >= 80) return "SHARP SHOOTER";
-  if (percentage >= 60) return "SOLID ROUND";
-  return "TOUGH CROWD";
+  if (percentage === 100) return "OUTSMARTED LOKE";
+  if (percentage >= 80) return "SHARP MIND";
+  if (percentage >= 60) return "CLEVER ENOUGH";
+  return "TRICKED";
 };

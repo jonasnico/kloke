@@ -50,7 +50,7 @@ export default function MultiplayerLobby({
 
   return (
     <div className="page-medium stack">
-      <div className="card card--hero stack" style={{ "--gap": "0.75rem" } as React.CSSProperties}>
+      <div className="card card--hero stack stack--sm">
         <p className="label">Room Code</p>
         <div className="room-code">{roomId}</div>
         <p className="muted">Share this code or invite link with friends</p>
@@ -85,7 +85,7 @@ export default function MultiplayerLobby({
             <span>{isReconnecting ? "RECONNECTING…" : "LIVE"}</span>
           </div>
         </div>
-        <div className="row row-wrap" style={{ "--gap": "0.5rem" } as React.CSSProperties}>
+        <div className="row row-wrap row--sm">
           {gameState.players.map((player) => (
             <div
               key={player.id}
@@ -105,7 +105,7 @@ export default function MultiplayerLobby({
       {isHost && (
         <div className="card stack">
           <p className="label">Quiz Settings</p>
-          <div className="stack" style={{ "--gap": "0.85rem" } as React.CSSProperties}>
+          <div className="stack stack--md">
             <div>
               <label htmlFor="mp-amount" className="label field-label">
                 Questions: {quizConfig.amount}
@@ -226,7 +226,7 @@ export default function MultiplayerLobby({
             )}
           </button>
         ) : (
-          <p className="muted">Waiting for host to start…</p>
+          <p className="muted">Waiting for the host to deal…</p>
         )}
       </div>
     </div>

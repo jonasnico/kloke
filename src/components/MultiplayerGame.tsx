@@ -91,7 +91,7 @@ export default function MultiplayerGame({
 
       <div className="card stack">
         <div className="row-between">
-          <div className="stack" style={{ "--gap": "0.2rem" } as React.CSSProperties}>
+          <div className="stack stack--2xs">
             <p className="label">
               Question {gameState.currentQuestionIndex + 1}/
               {gameState.questions.length}
@@ -100,7 +100,7 @@ export default function MultiplayerGame({
               {answeredCount}/{gameState.players.length} answered
             </p>
           </div>
-          <div className="row" style={{ "--gap": "1rem" } as React.CSSProperties}>
+          <div className="row row--md">
             <div className="text-right">
               <p className="label">My Score</p>
               <p
@@ -139,7 +139,10 @@ export default function MultiplayerGame({
         </div>
       </div>
 
-      <div className="card stack" style={{ "--gap": "1.25rem" } as React.CSSProperties}>
+      <div
+        key={gameState.currentQuestionIndex}
+        className="card question-stage stack stack--lg"
+      >
         <div className="row row-wrap">
           <span className={`badge ${getDifficultyClass(currentQuestion.difficulty)}`}>
             {currentQuestion.difficulty}
@@ -149,7 +152,7 @@ export default function MultiplayerGame({
 
         <h1 className="question-text">{currentQuestion.question}</h1>
 
-        <div className="stack" style={{ "--gap": "0.6rem" } as React.CSSProperties}>
+        <div className="stack stack--sm">
           {options.map((option, idx) => (
             <button
               key={option}
@@ -215,7 +218,7 @@ export default function MultiplayerGame({
                 </>
               ) : (
                 <>
-                  Missed —{" "}
+                  Tricked —{" "}
                   <span className="answer-status-detail">
                     Answer: {gameState.correctAnswer}
                   </span>
@@ -229,7 +232,7 @@ export default function MultiplayerGame({
       {isRevealed && (
         <div className="card stack">
           <p className="label">Scores</p>
-          <div className="stack" style={{ "--gap": "0.4rem" } as React.CSSProperties}>
+          <div className="stack stack--xs">
             {rankedPlayers.map(({ player, rank, isTied }) => {
               const gotItRight =
                 gameState.answers[player.id] === gameState.correctAnswer;
