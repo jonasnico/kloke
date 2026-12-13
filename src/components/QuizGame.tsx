@@ -7,7 +7,9 @@ import {
 } from "../utils/api";
 import type { TriviaQuestion, QuizState } from "../types";
 import { STORAGE_KEYS, SCORE_THRESHOLDS } from "../types";
-import { BUTTON_STYLES, RESULT_ICONS } from "../utils/styles";
+import { BUTTON_STYLES, RESULT_ICONS, getDifficultyClass } from "../utils/styles";
+
+const BASE_URL = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 interface Feedback {
   isCorrect: boolean;
@@ -31,10 +33,16 @@ export default function QuizGame() {
   const initializeQuiz = () => {
     try {
       const questionsData = sessionStorage.getItem(STORAGE_KEYS.TRIVIA_QUESTIONS);
-      if (!questionsData) { setHasError(true); return; }
+      if (!questionsData) {
+        setHasError(true);
+        return;
+      }
 
       const parsedQuestions = JSON.parse(questionsData);
-      if (parsedQuestions.length === 0) { setHasError(true); return; }
+      if (!Array.isArray(parsedQuestions) || parsedQuestions.length === 0) {
+        setHasError(true);
+        return;
+      }
 
       const reviewData = sessionStorage.getItem(STORAGE_KEYS.QUIZ_REVIEW_DATA);
       if (reviewData) {
@@ -43,7 +51,6 @@ export default function QuizGame() {
         setQuestions(parsed.questions);
         setShuffledOptions(parsed.shuffledOptions);
         setShowResults(true);
-        setIsLoading(false);
         return;
       }
 
@@ -55,15 +62,18 @@ export default function QuizGame() {
       };
 
       const initialShuffledOptions = parsedQuestions.map((q: TriviaQuestion) =>
-        q.type === "boolean" ? ["True", "False"] : shuffleArray([q.correct_answer, ...q.incorrect_answers])
+        q.type === "boolean"
+          ? ["True", "False"]
+          : shuffleArray([q.correct_answer, ...q.incorrect_answers])
       );
 
       setQuizState(initialQuizState);
       setQuestions(parsedQuestions);
       setShuffledOptions(initialShuffledOptions);
-      setIsLoading(false);
     } catch {
       setHasError(true);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -73,9 +83,9 @@ export default function QuizGame() {
     const question = questions[quizState.currentQuestionIndex];
     const newUserAnswers = [...quizState.userAnswers];
     newUserAnswers[quizState.currentQuestionIndex] = selectedAnswer;
-    const newScore = quizState.score + (selectedAnswer === question.correct_answer ? 1 : 0);
-    setQuizState({ ...quizState, score: newScore, userAnswers: newUserAnswers });
     const isCorrect = selectedAnswer === question.correct_answer;
+    const newScore = quizState.score + (isCorrect ? 1 : 0);
+    setQuizState({ ...quizState, score: newScore, userAnswers: newUserAnswers });
     setFeedback({ isCorrect, correctAnswer: question.correct_answer });
   };
 
@@ -84,14 +94,20 @@ export default function QuizGame() {
   const goToPreviousQuestion = () => {
     if (!quizState || quizState.currentQuestionIndex === 0) return;
     setFeedback(null);
-    setQuizState({ ...quizState, currentQuestionIndex: quizState.currentQuestionIndex - 1 });
+    setQuizState({
+      ...quizState,
+      currentQuestionIndex: quizState.currentQuestionIndex - 1,
+    });
   };
 
   const goToNextQuestion = () => {
     if (!quizState) return;
     setFeedback(null);
     if (quizState.currentQuestionIndex < questions.length - 1) {
-      setQuizState({ ...quizState, currentQuestionIndex: quizState.currentQuestionIndex + 1 });
+      setQuizState({
+        ...quizState,
+        currentQuestionIndex: quizState.currentQuestionIndex + 1,
+      });
     } else {
       finishQuiz();
     }
@@ -100,7 +116,10 @@ export default function QuizGame() {
   const finishQuiz = () => {
     if (!quizState) return;
     const percentage = calculatePercentage(quizState.score, questions.length);
-    sessionStorage.setItem(STORAGE_KEYS.QUIZ_REVIEW_DATA, JSON.stringify({ questions, quizState, shuffledOptions }));
+    sessionStorage.setItem(
+      STORAGE_KEYS.QUIZ_REVIEW_DATA,
+      JSON.stringify({ questions, quizState, shuffledOptions })
+    );
     setShowResults(true);
     if (percentage >= SCORE_THRESHOLDS.GOOD) setShowConfetti(true);
   };
@@ -109,43 +128,55 @@ export default function QuizGame() {
     sessionStorage.removeItem(STORAGE_KEYS.TRIVIA_QUESTIONS);
     sessionStorage.removeItem(STORAGE_KEYS.QUIZ_CONFIG);
     sessionStorage.removeItem(STORAGE_KEYS.QUIZ_REVIEW_DATA);
-    window.location.href = import.meta.env.BASE_URL;
+    window.location.href = `${BASE_URL}/`;
   };
 
-  const getButtonStyle = (option: string, question: TriviaQuestion, hasAnswered: boolean) => {
+  const getButtonStyle = (
+    option: string,
+    question: TriviaQuestion,
+    hasAnswered: boolean
+  ) => {
     if (!quizState) return BUTTON_STYLES.DEFAULT;
     const userAnswer = quizState.userAnswers[quizState.currentQuestionIndex];
-    if (userAnswer === option) return option === question.correct_answer ? BUTTON_STYLES.CORRECT : BUTTON_STYLES.INCORRECT;
-    if (hasAnswered && option === question.correct_answer) return BUTTON_STYLES.CORRECT;
+    if (userAnswer === option) {
+      return option === question.correct_answer
+        ? BUTTON_STYLES.CORRECT
+        : BUTTON_STYLES.INCORRECT;
+    }
+    if (hasAnswered && option === question.correct_answer) {
+      return BUTTON_STYLES.CORRECT;
+    }
     if (hasAnswered) return BUTTON_STYLES.DISABLED;
     return BUTTON_STYLES.DEFAULT;
   };
 
-  const getDifficultyClass = (difficulty: string) => {
-    if (difficulty === "easy") return "difficulty-easy";
-    if (difficulty === "hard") return "difficulty-hard";
-    return "difficulty-medium";
-  };
-
-  const spinStyle = { width: 44, height: 44, border: "3px solid var(--color-border)", borderTopColor: "var(--color-gold)", borderRadius: "50%", animation: "spin 0.8s linear infinite" };
-
   if (isLoading) {
     return (
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "40vh", gap: "1rem" }}>
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-        <div style={spinStyle} />
-        <p style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--color-text-dim)", letterSpacing: "0.1em" }}>LOADING QUIZ...</p>
+      <div className="flex flex-col items-center justify-center min-h-[40vh] gap-4">
+        <div className="spinner" />
+        <p className="font-mono text-xs text-[var(--color-text-dim)] tracking-[0.1em]">
+          LOADING QUIZ...
+        </p>
       </div>
     );
   }
 
   if (hasError) {
     return (
-      <div style={{ textAlign: "center", padding: "4rem 1rem" }}>
-        <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>⚠️</div>
-        <h3 style={{ fontFamily: "var(--font-display)", fontSize: "2rem", letterSpacing: "0.04em", marginBottom: "0.5rem" }}>QUIZ NOT FOUND</h3>
-        <p style={{ color: "var(--color-text-dim)", marginBottom: "2rem" }}>No quiz data found. Please start a new quiz.</p>
-        <button onClick={redirectToHome} className="btn-primary">START NEW QUIZ</button>
+      <div className="text-center py-16 px-4">
+        <div className="text-5xl mb-4">⚠️</div>
+        <h3
+          className="text-3xl tracking-[0.04em] mb-2"
+          style={{ fontFamily: "var(--font-display)" }}
+        >
+          QUIZ NOT FOUND
+        </h3>
+        <p className="text-[var(--color-text-dim)] mb-8">
+          No quiz data found. Please start a new quiz.
+        </p>
+        <button onClick={redirectToHome} className="btn-primary">
+          START NEW QUIZ
+        </button>
       </div>
     );
   }
@@ -154,37 +185,65 @@ export default function QuizGame() {
 
   if (showResults) {
     const percentage = calculatePercentage(quizState.score, questions.length);
-    const resultIcon = percentage >= SCORE_THRESHOLDS.EXCELLENT ? RESULT_ICONS.EXCELLENT : percentage >= SCORE_THRESHOLDS.GOOD ? RESULT_ICONS.GOOD : RESULT_ICONS.NEEDS_IMPROVEMENT;
+    const resultIcon =
+      percentage >= SCORE_THRESHOLDS.EXCELLENT
+        ? RESULT_ICONS.EXCELLENT
+        : percentage >= SCORE_THRESHOLDS.GOOD
+          ? RESULT_ICONS.GOOD
+          : RESULT_ICONS.NEEDS_IMPROVEMENT;
 
     return (
-      <div style={{ maxWidth: 640, margin: "0 auto", position: "relative" }}>
+      <div className="max-w-[640px] mx-auto relative">
         {showConfetti && (
-          <div style={{ position: "fixed", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", zIndex: 50 }}>
-            <ConfettiExplosion force={percentage >= SCORE_THRESHOLDS.EXCELLENT ? 1.0 : 0.8} duration={percentage >= SCORE_THRESHOLDS.EXCELLENT ? 4000 : 3000} particleCount={percentage >= SCORE_THRESHOLDS.EXCELLENT ? 350 : 250} width={1600} onComplete={() => setShowConfetti(false)} />
+          <div className="fixed inset-0 flex items-center justify-center pointer-events-none z-50">
+            <ConfettiExplosion
+              force={percentage >= SCORE_THRESHOLDS.EXCELLENT ? 1.0 : 0.8}
+              duration={percentage >= SCORE_THRESHOLDS.EXCELLENT ? 4000 : 3000}
+              particleCount={percentage >= SCORE_THRESHOLDS.EXCELLENT ? 350 : 250}
+              width={1600}
+              onComplete={() => setShowConfetti(false)}
+            />
           </div>
         )}
-        <div className="card" style={{ marginBottom: "1rem" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
+        <div className="card mb-4">
+          <div className="flex justify-between items-center mb-3">
             <div>
               <p className="label">Quiz Complete</p>
-              <p style={{ color: "var(--color-text-dim)", fontSize: "0.85rem" }}>{questions.length} questions</p>
+              <p className="text-sm text-[var(--color-text-dim)]">
+                {questions.length} questions
+              </p>
             </div>
-            <div style={{ textAlign: "right" }}>
+            <div className="text-right">
               <p className="label">Final Score</p>
-              <p className="score-display" style={{ fontSize: "1.5rem", fontWeight: 700 }}>{quizState.score}/{questions.length}</p>
+              <p className="score-display text-2xl font-bold">
+                {quizState.score}/{questions.length}
+              </p>
             </div>
           </div>
-          <div className="progress-bar"><div className="progress-fill" style={{ width: "100%" }} /></div>
+          <div className="progress-bar">
+            <div className="progress-fill w-full" />
+          </div>
         </div>
 
-        <div className="card" style={{ textAlign: "center", padding: "3rem 2rem", marginBottom: "1rem" }}>
-          <div style={{ fontSize: "4rem", marginBottom: "1rem" }}>{resultIcon}</div>
-          <h2 style={{ fontFamily: "var(--font-display)", fontSize: "2.8rem", letterSpacing: "0.04em", marginBottom: "1rem" }}>QUIZ COMPLETE!</h2>
-          <p style={{ color: "var(--color-text-dim)", marginBottom: "0.5rem" }}>You scored {quizState.score} out of {questions.length}</p>
-          <p className="score-display" style={{ fontSize: "3rem", fontWeight: 700 }}>{percentage}%</p>
-          <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", marginTop: "2rem", flexWrap: "wrap" }}>
-            <a href={`${import.meta.env.BASE_URL}/review`} className="btn-secondary">Review Answers</a>
-            <button onClick={redirectToHome} className="btn-primary">PLAY AGAIN</button>
+        <div className="card text-center py-12 px-8 mb-4">
+          <div className="text-6xl mb-4">{resultIcon}</div>
+          <h2
+            className="text-5xl tracking-[0.04em] mb-4"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
+            QUIZ COMPLETE!
+          </h2>
+          <p className="text-[var(--color-text-dim)] mb-2">
+            You scored {quizState.score} out of {questions.length}
+          </p>
+          <p className="score-display text-5xl font-bold">{percentage}%</p>
+          <div className="flex gap-3 justify-center mt-8 flex-wrap">
+            <a href={`${BASE_URL}/review`} className="btn-secondary">
+              Review Answers
+            </a>
+            <button onClick={redirectToHome} className="btn-primary">
+              PLAY AGAIN
+            </button>
           </div>
         </div>
       </div>
@@ -193,79 +252,127 @@ export default function QuizGame() {
 
   const currentQuestion = questions[quizState.currentQuestionIndex];
   const totalQuestions = questions.length;
-  const progressPercentage = ((quizState.currentQuestionIndex + 1) / totalQuestions) * 100;
+  const progressPercentage =
+    ((quizState.currentQuestionIndex + 1) / totalQuestions) * 100;
   const hasAnswered = quizState.userAnswers[quizState.currentQuestionIndex] !== "";
   const isLastQuestion = quizState.currentQuestionIndex === questions.length - 1;
   const options = shuffledOptions[quizState.currentQuestionIndex];
 
   return (
-    <div style={{ maxWidth: 640, margin: "0 auto", position: "relative" }}>
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-
-      <div className="card" style={{ marginBottom: "1rem" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
+    <div className="max-w-[640px] mx-auto relative">
+      <div className="card mb-4">
+        <div className="flex justify-between items-center mb-3">
           <div>
-            <p className="label">{formatQuestionNumber(quizState.currentQuestionIndex, totalQuestions)}</p>
-            <p style={{ color: "var(--color-text-dim)", fontSize: "0.8rem", marginTop: "0.2rem" }}>{currentQuestion.category}</p>
+            <p className="label">
+              {formatQuestionNumber(
+                quizState.currentQuestionIndex,
+                totalQuestions
+              )}
+            </p>
+            <p className="text-xs text-[var(--color-text-dim)] mt-0.5">
+              {currentQuestion.category}
+            </p>
           </div>
-          <div style={{ textAlign: "right" }}>
+          <div className="text-right">
             <p className="label">Score</p>
-            <p className="score-display" style={{ fontSize: "1.4rem" }}>{quizState.score}<span style={{ color: "var(--color-text-dim)", fontSize: "0.9rem" }}>/{quizState.currentQuestionIndex}</span></p>
+            <p className="score-display text-2xl">
+              {quizState.score}
+              <span className="text-sm text-[var(--color-text-dim)]">
+                /{totalQuestions}
+              </span>
+            </p>
           </div>
         </div>
-        <div className="progress-bar"><div className="progress-fill" style={{ width: `${progressPercentage}%` }} /></div>
+        <div className="progress-bar">
+          <div
+            className="progress-fill"
+            style={{ width: `${progressPercentage}%` }}
+          />
+        </div>
       </div>
 
-      <div className="card" style={{ marginBottom: "1rem" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1.25rem" }}>
-          <span className={getDifficultyClass(currentQuestion.difficulty)} style={{ padding: "0.25rem 0.75rem", borderRadius: 999, fontFamily: "var(--font-mono)", fontSize: "0.65rem", letterSpacing: "0.1em", textTransform: "uppercase" as const }}>
+      <div className="card mb-4">
+        <div className="flex items-center gap-3 mb-5">
+          <span
+            className={`${getDifficultyClass(currentQuestion.difficulty)} px-3 py-1 rounded-full font-mono text-[0.65rem] tracking-[0.1em] uppercase`}
+          >
             {currentQuestion.difficulty}
           </span>
         </div>
-        <h3 style={{ fontSize: "1.15rem", fontWeight: 600, lineHeight: 1.5, marginBottom: "1.5rem" }}>
+        <h3 className="text-lg font-semibold leading-relaxed mb-6">
           {currentQuestion.question}
         </h3>
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
+        <div className="flex flex-col gap-2.5">
           {options.map((option) => (
-            <button key={option} onClick={() => selectAnswer(option)} disabled={hasAnswered} className={getButtonStyle(option, currentQuestion, hasAnswered)}>
+            <button
+              key={option}
+              onClick={() => selectAnswer(option)}
+              disabled={hasAnswered}
+              className={getButtonStyle(option, currentQuestion, hasAnswered)}
+            >
               {option}
             </button>
           ))}
         </div>
 
         {feedback && (
-          <div style={{
-            marginTop: "1rem",
-            padding: "0.85rem 1.1rem",
-            borderRadius: 10,
-            borderLeft: `4px solid ${feedback.isCorrect ? "var(--color-green)" : "var(--color-red)"}`,
-            background: feedback.isCorrect ? "var(--color-green-dim)" : "var(--color-red-dim)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "0.75rem",
-          }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-              <span style={{ fontSize: "1.1rem" }}>{feedback.isCorrect ? "✅" : "❌"}</span>
+          <div
+            className="mt-4 py-3.5 px-4 rounded-[10px] flex items-center justify-between gap-3"
+            style={{
+              borderLeft: `4px solid ${feedback.isCorrect ? "var(--color-green)" : "var(--color-red)"}`,
+              background: feedback.isCorrect
+                ? "var(--color-green-dim)"
+                : "var(--color-red-dim)",
+            }}
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="text-lg">{feedback.isCorrect ? "✅" : "❌"}</span>
               <div>
-                <p style={{ fontWeight: 700, fontSize: "0.9rem", color: feedback.isCorrect ? "var(--color-green)" : "var(--color-red)" }}>
+                <p
+                  className="font-bold text-sm"
+                  style={{
+                    color: feedback.isCorrect
+                      ? "var(--color-green)"
+                      : "var(--color-red)",
+                  }}
+                >
                   {feedback.isCorrect ? "Correct!" : "Incorrect"}
                 </p>
                 {!feedback.isCorrect && (
-                  <p style={{ fontSize: "0.78rem", color: "var(--color-text-dim)", marginTop: "0.15rem" }}>
-                    Correct answer: <strong style={{ color: "var(--color-green)" }}>{feedback.correctAnswer}</strong>
+                  <p className="text-xs text-[var(--color-text-dim)] mt-0.5">
+                    Correct answer:{" "}
+                    <strong className="text-[var(--color-green)]">
+                      {feedback.correctAnswer}
+                    </strong>
                   </p>
                 )}
               </div>
             </div>
-            <button onClick={clearFeedback} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--color-text-dim)", fontSize: "1.1rem", lineHeight: 1, padding: "0.25rem", flexShrink: 0 }}>×</button>
+            <button
+              onClick={clearFeedback}
+              className="bg-transparent border-none cursor-pointer text-[var(--color-text-dim)] text-lg leading-none p-1 shrink-0"
+            >
+              ×
+            </button>
           </div>
         )}
       </div>
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <button onClick={goToPreviousQuestion} disabled={quizState.currentQuestionIndex === 0} className="btn-secondary">← Previous</button>
-        <button onClick={goToNextQuestion} disabled={!hasAnswered} className="btn-primary">{isLastQuestion ? "FINISH QUIZ" : "NEXT →"}</button>
+      <div className="flex justify-between items-center">
+        <button
+          onClick={goToPreviousQuestion}
+          disabled={quizState.currentQuestionIndex === 0}
+          className="btn-secondary"
+        >
+          ← Previous
+        </button>
+        <button
+          onClick={goToNextQuestion}
+          disabled={!hasAnswered}
+          className="btn-primary"
+        >
+          {isLastQuestion ? "FINISH QUIZ" : "NEXT →"}
+        </button>
       </div>
     </div>
   );

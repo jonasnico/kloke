@@ -8,6 +8,7 @@ const API_RESPONSE_CODES = {
   INVALID_PARAMETER: 2,
   TOKEN_NOT_FOUND: 3,
   TOKEN_EMPTY: 4,
+  RATE_LIMIT: 5,
 } as const;
 
 const PERCENTAGE_MULTIPLIER = 100;
@@ -32,6 +33,10 @@ export class TriviaAPI {
 
     try {
       const response = await fetch(url.toString());
+
+      if (response.status === 429) {
+        throw new Error(this.getErrorMessage(API_RESPONSE_CODES.RATE_LIMIT));
+      }
 
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -67,6 +72,8 @@ export class TriviaAPI {
         return "Token not found. Please try again.";
       case API_RESPONSE_CODES.TOKEN_EMPTY:
         return "Token empty. All possible questions have been exhausted.";
+      case API_RESPONSE_CODES.RATE_LIMIT:
+        return "Too many requests. Please wait 5 seconds and try again.";
       default:
         return "Unknown error occurred while fetching questions.";
     }
@@ -93,5 +100,6 @@ export function formatQuestionNumber(current: number, total: number): string {
 }
 
 export function calculatePercentage(score: number, total: number): number {
+  if (total === 0) return 0;
   return Math.round((score / total) * PERCENTAGE_MULTIPLIER);
 }

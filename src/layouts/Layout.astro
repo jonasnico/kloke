@@ -6,7 +6,7 @@ export interface Props {
 }
 
 const { title = "Quizzer" } = Astro.props;
-const base = import.meta.env.BASE_URL;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 ---
 
 <!doctype html>
@@ -27,7 +27,7 @@ const base = import.meta.env.BASE_URL;
     <link
       rel="icon"
       type="image/svg+xml"
-      href={`${base}favicon.svg`}
+      href={`${base}/favicon.svg`}
     />
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
@@ -42,13 +42,13 @@ const base = import.meta.env.BASE_URL;
       <header style="border-bottom: 1px solid var(--color-border); padding: 0 1.5rem;">
         <div style="max-width: 900px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 64px;">
           <a
-            href={base}
+            href={`${base}/`}
             style="font-family: var(--font-display); font-size: 1.6rem; letter-spacing: 0.06em; color: var(--color-gold); text-decoration: none; display: flex; align-items: center; gap: 0.5rem;"
           >
             <span style="font-size: 1.2rem;">⚡</span> QUIZZER
           </a>
           <nav style="display: flex; gap: 0.5rem; align-items: center;">
-            <a href={base} class="btn-secondary" style="padding: 0.4rem 1rem; font-size: 0.8rem;">Solo</a>
+            <a href={`${base}/`} class="btn-secondary" style="padding: 0.4rem 1rem; font-size: 0.8rem;">Solo</a>
             <a href={`${base}/multiplayer`} class="btn-secondary" style="padding: 0.4rem 1rem; font-size: 0.8rem;">Multiplayer</a>
             <button
               id="theme-toggle"
