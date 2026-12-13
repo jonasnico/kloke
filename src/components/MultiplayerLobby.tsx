@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { MultiplayerGameState, QuizConfig } from "../types";
 import { TRIVIA_CATEGORIES, QUIZ_LIMITS } from "../types";
+import { CheckIcon, CopyIcon, CrownIcon, LinkIcon } from "./Icons";
 
 interface MultiplayerLobbyProps {
   gameState: MultiplayerGameState;
@@ -29,16 +30,22 @@ export default function MultiplayerLobby({
   onStartGame,
   onLeave,
 }: MultiplayerLobbyProps) {
-  const [copied, setCopied] = useState(false);
+  const [copiedTarget, setCopiedTarget] = useState<"code" | "link" | null>(null);
 
-  const handleCopyCode = async () => {
+  const copyText = async (value: string, target: "code" | "link") => {
     try {
-      await navigator.clipboard.writeText(roomId);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+      await navigator.clipboard.writeText(value);
+      setCopiedTarget(target);
+      setTimeout(() => setCopiedTarget(null), 1800);
     } catch {
-      setCopied(false);
+      setCopiedTarget(null);
     }
+  };
+
+  const handleCopyLink = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("room", roomId);
+    copyText(url.toString(), "link");
   };
 
   return (
@@ -46,14 +53,23 @@ export default function MultiplayerLobby({
       <div className="card card--hero stack" style={{ "--gap": "0.75rem" } as React.CSSProperties}>
         <p className="label">Room Code</p>
         <div className="room-code">{roomId}</div>
-        <p className="muted">Share this code with friends to join</p>
-        <div>
+        <p className="muted">Share this code or invite link with friends</p>
+        <div className="row-center row-wrap">
           <button
             type="button"
-            onClick={handleCopyCode}
+            onClick={() => copyText(roomId, "code")}
             className="btn-secondary btn-sm"
           >
-            {copied ? "Copied!" : "Copy Code"}
+            {copiedTarget === "code" ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
+            {copiedTarget === "code" ? "Copied Code" : "Copy Code"}
+          </button>
+          <button
+            type="button"
+            onClick={handleCopyLink}
+            className="btn-secondary btn-sm"
+          >
+            {copiedTarget === "link" ? <CheckIcon size={14} /> : <LinkIcon size={14} />}
+            {copiedTarget === "link" ? "Copied Link" : "Copy Invite Link"}
           </button>
         </div>
       </div>
@@ -66,7 +82,7 @@ export default function MultiplayerLobby({
             data-state={isReconnecting ? "reconnecting" : "live"}
           >
             <span className="status-dot" />
-            <span>{isReconnecting ? "RECONNECTING..." : "LIVE"}</span>
+            <span>{isReconnecting ? "RECONNECTING…" : "LIVE"}</span>
           </div>
         </div>
         <div className="row row-wrap" style={{ "--gap": "0.5rem" } as React.CSSProperties}>
@@ -77,7 +93,7 @@ export default function MultiplayerLobby({
               data-me={player.id === myId}
               data-connected={player.connected}
             >
-              {player.isHost && <span>👑</span>}
+              {player.isHost && <CrownIcon size={14} />}
               <span>{player.name}</span>
               {player.id === myId && <span className="mono-meta">(you)</span>}
               {!player.connected && <span className="mono-meta">(away)</span>}
@@ -91,10 +107,11 @@ export default function MultiplayerLobby({
           <p className="label">Quiz Settings</p>
           <div className="stack" style={{ "--gap": "0.85rem" } as React.CSSProperties}>
             <div>
-              <label className="label field-label">
+              <label htmlFor="mp-amount" className="label field-label">
                 Questions: {quizConfig.amount}
               </label>
               <input
+                id="mp-amount"
                 type="range"
                 className="slider"
                 min={QUIZ_LIMITS.MIN_QUESTIONS}
@@ -109,8 +126,11 @@ export default function MultiplayerLobby({
               />
             </div>
             <div>
-              <label className="label field-label">Category</label>
+              <label htmlFor="mp-category" className="label field-label">
+                Category
+              </label>
               <select
+                id="mp-category"
                 className="input-field"
                 value={quizConfig.category ?? ""}
                 onChange={(e) =>
@@ -132,8 +152,11 @@ export default function MultiplayerLobby({
             </div>
             <div className="row">
               <div className="flex-1">
-                <label className="label field-label">Difficulty</label>
+                <label htmlFor="mp-difficulty" className="label field-label">
+                  Difficulty
+                </label>
                 <select
+                  id="mp-difficulty"
                   className="input-field"
                   value={quizConfig.difficulty ?? ""}
                   onChange={(e) =>
@@ -152,8 +175,11 @@ export default function MultiplayerLobby({
                 </select>
               </div>
               <div className="flex-1">
-                <label className="label field-label">Type</label>
+                <label htmlFor="mp-type" className="label field-label">
+                  Type
+                </label>
                 <select
+                  id="mp-type"
                   className="input-field"
                   value={quizConfig.type ?? ""}
                   onChange={(e) =>
@@ -175,7 +201,7 @@ export default function MultiplayerLobby({
       )}
 
       {error && (
-        <div className="alert-error">
+        <div className="alert-error" role="alert">
           <p>{error}</p>
         </div>
       )}
@@ -193,14 +219,14 @@ export default function MultiplayerLobby({
             {isFetchingQuestions ? (
               <>
                 <span className="spinner-sm" />
-                LOADING...
+                LOADING…
               </>
             ) : (
               "START GAME"
             )}
           </button>
         ) : (
-          <p className="muted">Waiting for host to start...</p>
+          <p className="muted">Waiting for host to start…</p>
         )}
       </div>
     </div>

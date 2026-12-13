@@ -7,6 +7,9 @@ export interface Props {
 
 const { title = "Quizzer" } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const pathname = Astro.url.pathname.replace(/\/$/, "");
+const isMultiplayer = pathname.endsWith("/multiplayer");
+const isSolo = !isMultiplayer;
 ---
 
 <!doctype html>
@@ -17,12 +20,25 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       name="description"
       content="Test your knowledge with this interactive quiz!"
     />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
     <meta name="color-scheme" content="light dark" />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f7f4ee"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#070711"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap"
       rel="stylesheet"
     />
     <link
@@ -44,17 +60,75 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       <header class="site-header">
         <div class="header-inner">
           <a href={`${base}/`} class="brand-link">
-            <span class="brand-icon">⚡</span> QUIZZER
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />
+            </svg>
+            QUIZZER
           </a>
-          <nav class="site-nav">
-            <a href={`${base}/`} class="btn-secondary btn-sm">Solo</a>
-            <a href={`${base}/multiplayer`} class="btn-secondary btn-sm">Multiplayer</a>
+          <nav class="site-nav" aria-label="Primary">
+            <a
+              href={`${base}/`}
+              class="nav-link"
+              aria-current={isSolo ? "page" : undefined}
+            >
+              Solo
+            </a>
+            <a
+              href={`${base}/multiplayer`}
+              class="nav-link"
+              aria-current={isMultiplayer ? "page" : undefined}
+            >
+              Multiplayer
+            </a>
             <button
               id="theme-toggle"
               class="theme-toggle"
-              aria-label="Toggle light/dark mode"
+              type="button"
+              aria-label="Toggle light and dark mode"
             >
-              <span id="theme-icon">🌙</span>
+              <svg
+                id="icon-sun"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                hidden
+              >
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2" />
+                <path d="M12 20v2" />
+                <path d="m4.93 4.93 1.41 1.41" />
+                <path d="m17.66 17.66 1.41 1.41" />
+                <path d="M2 12h2" />
+                <path d="M20 12h2" />
+                <path d="m6.34 17.66-1.41 1.41" />
+                <path d="m19.07 4.93-1.41 1.41" />
+              </svg>
+              <svg
+                id="icon-moon"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
             </button>
           </nav>
         </div>
@@ -81,7 +155,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
   <script>
     const btn = document.getElementById("theme-toggle");
-    const icon = document.getElementById("theme-icon");
+    const sunIcon = document.getElementById("icon-sun");
+    const moonIcon = document.getElementById("icon-moon");
     const colorSchemeQuery = window.matchMedia("(prefers-color-scheme: light)");
 
     const getEffectiveTheme = () => {
@@ -90,20 +165,25 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       return colorSchemeQuery.matches ? "light" : "dark";
     };
 
-    const updateIcon = () => {
-      if (icon) {
-        icon.textContent = getEffectiveTheme() === "light" ? "☀️" : "🌙";
-      }
+    const syncThemeUI = () => {
+      const isLight = getEffectiveTheme() === "light";
+      if (sunIcon) sunIcon.toggleAttribute("hidden", !isLight);
+      if (moonIcon) moonIcon.toggleAttribute("hidden", isLight);
+      document
+        .querySelectorAll('meta[name="theme-color"]')
+        .forEach((meta) => {
+          meta.setAttribute("content", isLight ? "#f7f4ee" : "#070711");
+        });
     };
 
-    updateIcon();
-    colorSchemeQuery.addEventListener("change", updateIcon);
+    syncThemeUI();
+    colorSchemeQuery.addEventListener("change", syncThemeUI);
 
     btn?.addEventListener("click", () => {
       const next = getEffectiveTheme() === "light" ? "dark" : "light";
       document.documentElement.setAttribute("data-theme", next);
       localStorage.setItem("theme", next);
-      updateIcon();
+      syncThemeUI();
     });
   </script>
 </html>

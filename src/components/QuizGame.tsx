@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import ConfettiExplosion from "react-confetti-explosion";
 import {
   shuffleArray,
@@ -7,14 +7,11 @@ import {
 } from "../utils/api";
 import type { TriviaQuestion, QuizState } from "../types";
 import { STORAGE_KEYS, SCORE_THRESHOLDS } from "../types";
-import { BUTTON_STYLES, RESULT_ICONS, getDifficultyClass } from "../utils/styles";
+import { BUTTON_STYLES, getDifficultyClass } from "../utils/styles";
+import { calculateBestStreak, getPerformanceTier } from "../utils/rankings";
+import { AlertIcon, CheckIcon, XIcon } from "./Icons";
 
 const BASE_URL = import.meta.env.BASE_URL.replace(/\/$/, "");
-
-interface Feedback {
-  isCorrect: boolean;
-  correctAnswer: string;
-}
 
 export default function QuizGame() {
   const [quizState, setQuizState] = useState<QuizState | null>(null);
@@ -22,7 +19,6 @@ export default function QuizGame() {
   const [shuffledOptions, setShuffledOptions] = useState<string[][]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [showResults, setShowResults] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
 
@@ -77,32 +73,46 @@ export default function QuizGame() {
     }
   };
 
-  const selectAnswer = (selectedAnswer: string) => {
+  const selectAnswer = useCallback(
+    (selectedAnswer: string) => {
+      if (!quizState) return;
+      if (quizState.userAnswers[quizState.currentQuestionIndex] !== "") return;
+      const question = questions[quizState.currentQuestionIndex];
+      const newUserAnswers = [...quizState.userAnswers];
+      newUserAnswers[quizState.currentQuestionIndex] = selectedAnswer;
+      const isCorrect = selectedAnswer === question.correct_answer;
+      const newScore = quizState.score + (isCorrect ? 1 : 0);
+      setQuizState({ ...quizState, score: newScore, userAnswers: newUserAnswers });
+    },
+    [quizState, questions]
+  );
+
+  const finishQuiz = useCallback(() => {
     if (!quizState) return;
-    if (quizState.userAnswers[quizState.currentQuestionIndex] !== "") return;
-    const question = questions[quizState.currentQuestionIndex];
-    const newUserAnswers = [...quizState.userAnswers];
-    newUserAnswers[quizState.currentQuestionIndex] = selectedAnswer;
-    const isCorrect = selectedAnswer === question.correct_answer;
-    const newScore = quizState.score + (isCorrect ? 1 : 0);
-    setQuizState({ ...quizState, score: newScore, userAnswers: newUserAnswers });
-    setFeedback({ isCorrect, correctAnswer: question.correct_answer });
-  };
+    const percentage = calculatePercentage(quizState.score, questions.length);
+    sessionStorage.setItem(
+      STORAGE_KEYS.QUIZ_REVIEW_DATA,
+      JSON.stringify({ questions, quizState, shuffledOptions })
+    );
+    setShowResults(true);
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (!prefersReducedMotion && percentage >= SCORE_THRESHOLDS.GOOD) {
+      setShowConfetti(true);
+    }
+  }, [quizState, questions, shuffledOptions]);
 
-  const clearFeedback = () => setFeedback(null);
-
-  const goToPreviousQuestion = () => {
+  const goToPreviousQuestion = useCallback(() => {
     if (!quizState || quizState.currentQuestionIndex === 0) return;
-    setFeedback(null);
     setQuizState({
       ...quizState,
       currentQuestionIndex: quizState.currentQuestionIndex - 1,
     });
-  };
+  }, [quizState]);
 
-  const goToNextQuestion = () => {
+  const goToNextQuestion = useCallback(() => {
     if (!quizState) return;
-    setFeedback(null);
     if (quizState.currentQuestionIndex < questions.length - 1) {
       setQuizState({
         ...quizState,
@@ -111,18 +121,30 @@ export default function QuizGame() {
     } else {
       finishQuiz();
     }
-  };
+  }, [quizState, questions.length, finishQuiz]);
 
-  const finishQuiz = () => {
-    if (!quizState) return;
-    const percentage = calculatePercentage(quizState.score, questions.length);
-    sessionStorage.setItem(
-      STORAGE_KEYS.QUIZ_REVIEW_DATA,
-      JSON.stringify({ questions, quizState, shuffledOptions })
-    );
-    setShowResults(true);
-    if (percentage >= SCORE_THRESHOLDS.GOOD) setShowConfetti(true);
-  };
+  useEffect(() => {
+    if (!quizState || showResults) return;
+    const currentOptions = shuffledOptions[quizState.currentQuestionIndex] ?? [];
+    const hasAnswered = quizState.userAnswers[quizState.currentQuestionIndex] !== "";
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!hasAnswered) {
+        const idx = parseInt(e.key, 10) - 1;
+        if (idx >= 0 && idx < currentOptions.length) {
+          e.preventDefault();
+          selectAnswer(currentOptions[idx]);
+        }
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        goToNextQuestion();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [quizState, showResults, shuffledOptions, selectAnswer, goToNextQuestion]);
 
   const redirectToHome = () => {
     sessionStorage.removeItem(STORAGE_KEYS.TRIVIA_QUESTIONS);
@@ -154,7 +176,7 @@ export default function QuizGame() {
     return (
       <div className="status-screen">
         <div className="spinner" />
-        <p className="mono-meta">LOADING QUIZ...</p>
+        <p className="mono-meta">LOADING QUIZ…</p>
       </div>
     );
   }
@@ -162,9 +184,11 @@ export default function QuizGame() {
   if (hasError) {
     return (
       <div className="status-screen">
-        <div className="hero-icon">⚠️</div>
-        <h3 className="display-title">QUIZ NOT FOUND</h3>
-        <p className="muted">No quiz data found. Please start a new quiz.</p>
+        <div className="hero-emblem" data-tone="error">
+          <AlertIcon size={28} />
+        </div>
+        <h1 className="display-title">QUIZ NOT FOUND</h1>
+        <p className="muted">No quiz data found. Start a new quiz to play.</p>
         <button onClick={redirectToHome} className="btn-primary">
           START NEW QUIZ
         </button>
@@ -176,12 +200,11 @@ export default function QuizGame() {
 
   if (showResults) {
     const percentage = calculatePercentage(quizState.score, questions.length);
-    const resultIcon =
-      percentage >= SCORE_THRESHOLDS.EXCELLENT
-        ? RESULT_ICONS.EXCELLENT
-        : percentage >= SCORE_THRESHOLDS.GOOD
-          ? RESULT_ICONS.GOOD
-          : RESULT_ICONS.NEEDS_IMPROVEMENT;
+    const bestStreak = calculateBestStreak(questions, quizState.userAnswers);
+    const tierTitle = getPerformanceTier(percentage);
+    const ringRadius = 56;
+    const ringCircumference = 2 * Math.PI * ringRadius;
+    const ringOffset = ringCircumference * (1 - percentage / 100);
 
     return (
       <div className="page-wide stack">
@@ -189,38 +212,77 @@ export default function QuizGame() {
           <div className="confetti-layer">
             <ConfettiExplosion
               force={percentage >= SCORE_THRESHOLDS.EXCELLENT ? 1.0 : 0.8}
-              duration={percentage >= SCORE_THRESHOLDS.EXCELLENT ? 4000 : 3000}
-              particleCount={percentage >= SCORE_THRESHOLDS.EXCELLENT ? 350 : 250}
+              duration={percentage >= SCORE_THRESHOLDS.EXCELLENT ? 3600 : 2800}
+              particleCount={percentage >= SCORE_THRESHOLDS.EXCELLENT ? 300 : 200}
               width={1600}
               onComplete={() => setShowConfetti(false)}
             />
           </div>
         )}
-        <div className="card stack">
-          <div className="row-between">
-            <div className="stack" style={{ "--gap": "0.2rem" } as React.CSSProperties}>
-              <p className="label">Quiz Complete</p>
-              <p className="muted">{questions.length} questions</p>
+
+        <div className="card card--hero stack" style={{ "--gap": "1.5rem" } as React.CSSProperties}>
+          <div className="score-ring">
+            <svg viewBox="0 0 136 136" aria-hidden="true">
+              <circle cx="68" cy="68" r={ringRadius} className="score-ring-track" />
+              <circle
+                cx="68"
+                cy="68"
+                r={ringRadius}
+                className="score-ring-fill"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringOffset}
+              />
+            </svg>
+            <div className="score-ring-center">
+              <span className="score-display score-display--lg">{percentage}%</span>
+              <span className="mono-meta">ACCURACY</span>
             </div>
-            <div className="text-right">
-              <p className="label">Final Score</p>
-              <p className="score-display score-display--lg">
+          </div>
+
+          <div className="stack" style={{ "--gap": "0.35rem" } as React.CSSProperties}>
+            <h1 className="display-title display-title--lg">{tierTitle}</h1>
+            <p className="muted">
+              You answered {quizState.score} of {questions.length} questions correctly
+            </p>
+          </div>
+
+          <div className="stat-grid">
+            <div className="stat-tile">
+              <p className="label">Score</p>
+              <p className="stat-value">
                 {quizState.score}/{questions.length}
               </p>
             </div>
+            <div className="stat-tile">
+              <p className="label">Best Streak</p>
+              <p className="stat-value">{bestStreak}</p>
+            </div>
+            <div className="stat-tile">
+              <p className="label">Missed</p>
+              <p className="stat-value">{questions.length - quizState.score}</p>
+            </div>
           </div>
-          <div className="progress-bar">
-            <div className="progress-fill" style={{ width: "100%" }} />
-          </div>
-        </div>
 
-        <div className="card card--hero stack">
-          <div className="hero-icon">{resultIcon}</div>
-          <h2 className="display-title display-title--lg">QUIZ COMPLETE!</h2>
-          <p className="muted">
-            You scored {quizState.score} out of {questions.length}
-          </p>
-          <p className="score-display score-display--xl">{percentage}%</p>
+          <div className="stack" style={{ "--gap": "0.5rem" } as React.CSSProperties}>
+            <p className="label">Question Breakdown</p>
+            <div className="run-strip">
+              {questions.map((q, idx) => {
+                const isCorrect = quizState.userAnswers[idx] === q.correct_answer;
+                return (
+                  <a
+                    key={idx}
+                    href={`${BASE_URL}/review#q-${idx + 1}`}
+                    className="run-pip"
+                    data-correct={isCorrect}
+                    aria-label={`Question ${idx + 1}: ${isCorrect ? "Correct" : "Incorrect"}`}
+                  >
+                    {idx + 1}
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="row-center row-wrap">
             <a href={`${BASE_URL}/review`} className="btn-secondary">
               Review Answers
@@ -236,9 +298,10 @@ export default function QuizGame() {
 
   const currentQuestion = questions[quizState.currentQuestionIndex];
   const totalQuestions = questions.length;
-  const progressPercentage =
-    ((quizState.currentQuestionIndex + 1) / totalQuestions) * 100;
-  const hasAnswered = quizState.userAnswers[quizState.currentQuestionIndex] !== "";
+  const progressScale = (quizState.currentQuestionIndex + 1) / totalQuestions;
+  const userAnswer = quizState.userAnswers[quizState.currentQuestionIndex];
+  const hasAnswered = userAnswer !== "";
+  const isCurrentCorrect = userAnswer === currentQuestion.correct_answer;
   const isLastQuestion = quizState.currentQuestionIndex === questions.length - 1;
   const options = shuffledOptions[quizState.currentQuestionIndex];
 
@@ -257,7 +320,10 @@ export default function QuizGame() {
           </div>
           <div className="text-right">
             <p className="label">Score</p>
-            <p className="score-display score-display--lg">
+            <p
+              key={quizState.score}
+              className={`score-display score-display--lg ${quizState.score > 0 ? "score-pop" : ""}`}
+            >
               {quizState.score}
               <span className="score-total">/{totalQuestions}</span>
             </p>
@@ -266,7 +332,7 @@ export default function QuizGame() {
         <div className="progress-bar">
           <div
             className="progress-fill"
-            style={{ width: `${progressPercentage}%` }}
+            style={{ transform: `scaleX(${progressScale})` }}
           />
         </div>
       </div>
@@ -277,42 +343,58 @@ export default function QuizGame() {
             {currentQuestion.difficulty}
           </span>
         </div>
-        <h3 className="question-text">{currentQuestion.question}</h3>
+        <h1 className="question-text">{currentQuestion.question}</h1>
         <div className="stack" style={{ "--gap": "0.6rem" } as React.CSSProperties}>
-          {options.map((option) => (
-            <button
-              key={option}
-              onClick={() => selectAnswer(option)}
-              disabled={hasAnswered}
-              className={getButtonStyle(option, currentQuestion, hasAnswered)}
-            >
-              {option}
-            </button>
-          ))}
+          {options.map((option, idx) => {
+            const isCorrectOption = option === currentQuestion.correct_answer;
+            const isPickedWrong = hasAnswered && userAnswer === option && !isCorrectOption;
+            return (
+              <button
+                key={option}
+                onClick={() => selectAnswer(option)}
+                disabled={hasAnswered}
+                className={getButtonStyle(option, currentQuestion, hasAnswered)}
+              >
+                <span className="answer-option-main">
+                  <span className="answer-keycap">{idx + 1}</span>
+                  <span>{option}</span>
+                </span>
+                {hasAnswered && isCorrectOption && (
+                  <span className="answer-tag">
+                    <CheckIcon size={14} />
+                    CORRECT
+                  </span>
+                )}
+                {isPickedWrong && (
+                  <span className="answer-tag">
+                    <XIcon size={14} />
+                    YOUR PICK
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
-        {feedback && (
-          <div className="feedback-banner" data-correct={feedback.isCorrect}>
-            <div className="row" style={{ "--gap": "0.6rem" } as React.CSSProperties}>
-              <span>{feedback.isCorrect ? "✅" : "❌"}</span>
-              <div>
-                <p className="feedback-title">
-                  {feedback.isCorrect ? "Correct!" : "Incorrect"}
-                </p>
-                {!feedback.isCorrect && (
-                  <p className="feedback-detail">
-                    Correct answer: <strong>{feedback.correctAnswer}</strong>
-                  </p>
-                )}
-              </div>
-            </div>
-            <button
-              onClick={clearFeedback}
-              className="feedback-close"
-              aria-label="Dismiss feedback"
-            >
-              ×
-            </button>
+        {hasAnswered && (
+          <div
+            className="answer-status"
+            data-tone={isCurrentCorrect ? "correct" : "wrong"}
+            role="status"
+          >
+            {isCurrentCorrect ? <CheckIcon size={16} /> : <XIcon size={16} />}
+            <span>
+              {isCurrentCorrect ? (
+                "Correct! +1"
+              ) : (
+                <>
+                  Incorrect —{" "}
+                  <span className="answer-status-detail">
+                    Answer: {currentQuestion.correct_answer}
+                  </span>
+                </>
+              )}
+            </span>
           </div>
         )}
       </div>

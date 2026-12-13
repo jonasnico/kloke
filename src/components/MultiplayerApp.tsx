@@ -210,27 +210,44 @@ export default function MultiplayerApp() {
     setRoomId("");
   };
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const inviteCode = params.get("room")?.trim().toUpperCase();
+    if (inviteCode) {
+      setJoinMode("join");
+      setCodeInput(inviteCode.slice(0, 6));
+    }
+  }, []);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (joinMode === "create") {
+      handleCreate();
+    } else {
+      handleJoin();
+    }
+  };
+
   const me = gameState?.players.find((p) => p.id === myId);
   const isHost = me?.isHost ?? false;
   const isConnecting = connectionStatus === "connecting";
   const isReconnecting = connectionStatus === "reconnecting";
-  const sortedPlayers = gameState
-    ? [...gameState.players].sort((a, b) => b.score - a.score)
-    : [];
 
   if (!gameState) {
     return (
       <div className="page-narrow">
         <div className="card card--padded">
-          <div className="section-header stack" style={{ "--gap": "0.4rem" } as React.CSSProperties}>
-            <p className="label">Real-Time</p>
-            <h2 className="display-title">MULTIPLAYER</h2>
+          <div className="section-header">
+            <h1 className="display-title">MULTIPLAYER</h1>
           </div>
 
-          <div className="mode-tabs">
+          <div className="mode-tabs" role="tablist">
             {(["create", "join"] as const).map((mode) => (
               <button
                 key={mode}
+                type="button"
+                role="tab"
+                aria-selected={joinMode === mode}
                 onClick={() => {
                   setJoinMode(mode);
                   setError(null);
@@ -243,53 +260,60 @@ export default function MultiplayerApp() {
             ))}
           </div>
 
-          <div className="stack">
+          <form onSubmit={handleSubmit} className="stack">
             <div>
-              <label className="label field-label">Your Name</label>
+              <label htmlFor="player-name" className="label field-label">
+                Your Name
+              </label>
               <input
+                id="player-name"
                 className="input-field"
                 type="text"
-                placeholder="Enter your name..."
+                placeholder="Enter your name…"
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
                 maxLength={20}
-                onKeyDown={(e) =>
-                  e.key === "Enter" &&
-                  (joinMode === "create" ? handleCreate() : handleJoin())
-                }
+                autoComplete="nickname"
+                enterKeyHint={joinMode === "create" ? "go" : "next"}
               />
             </div>
 
             {joinMode === "join" && (
               <div>
-                <label className="label field-label">Room Code</label>
+                <label htmlFor="room-code" className="label field-label">
+                  Room Code
+                </label>
                 <input
+                  id="room-code"
                   className="input-field input-code"
                   type="text"
                   placeholder="ABC123"
                   value={codeInput}
                   onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
                   maxLength={6}
-                  onKeyDown={(e) => e.key === "Enter" && handleJoin()}
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="go"
                 />
               </div>
             )}
 
             {error && (
-              <div className="alert-error">
+              <div className="alert-error" role="alert">
                 <p>{error}</p>
               </div>
             )}
 
             <button
-              onClick={joinMode === "create" ? handleCreate : handleJoin}
+              type="submit"
               disabled={isConnecting}
               className="btn-primary btn-full"
             >
               {isConnecting ? (
                 <>
                   <span className="spinner-sm" />
-                  CONNECTING...
+                  CONNECTING…
                 </>
               ) : joinMode === "create" ? (
                 "CREATE ROOM"
@@ -297,7 +321,7 @@ export default function MultiplayerApp() {
                 "JOIN ROOM"
               )}
             </button>
-          </div>
+          </form>
         </div>
       </div>
     );
@@ -328,7 +352,8 @@ export default function MultiplayerApp() {
         myId={myId}
         isHost={isHost}
         isReconnecting={isReconnecting}
-        sortedPlayers={sortedPlayers}
+        players={gameState.players}
+        totalQuestions={gameState.questions.length}
         onPlayAgain={() => sendMessage({ type: "play_again" })}
         onLeave={handleLeave}
       />
@@ -342,7 +367,6 @@ export default function MultiplayerApp() {
       me={me}
       isHost={isHost}
       isReconnecting={isReconnecting}
-      sortedPlayers={sortedPlayers}
       onAnswer={(answer) => sendMessage({ type: "answer", answer })}
       onNextQuestion={() => sendMessage({ type: "next_question" })}
     />

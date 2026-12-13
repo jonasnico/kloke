@@ -8,9 +8,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 <div id="quiz-config-root" data-base={base} class="page-wide">
   <div class="card card--padded">
-    <div class="section-header stack" style="--gap: 0.4rem">
-      <p class="label">Configure</p>
-      <h2 class="display-title">SOLO QUIZ</h2>
+    <div class="section-header">
+      <h1 class="display-title">SOLO QUIZ</h1>
     </div>
 
     <form id="quiz-form" class="stack" style="--gap: 1.75rem">
@@ -105,7 +104,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 <div id="loading-overlay" class="loading-overlay">
   <div class="spinner"></div>
-  <p class="mono-meta">LOADING QUESTIONS...</p>
+  <p class="mono-meta">LOADING QUESTIONS…</p>
 </div>
 
 <script>

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import type { TriviaQuestion, QuizState } from "../types";
 import { STORAGE_KEYS } from "../types";
 import { getDifficultyClass } from "../utils/styles";
+import { AlertIcon, CheckIcon, XIcon } from "./Icons";
 
 const BASE_URL = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -47,7 +48,7 @@ export default function QuizReview() {
     return (
       <div className="status-screen">
         <div className="spinner" />
-        <p className="mono-meta">LOADING REVIEW...</p>
+        <p className="mono-meta">LOADING REVIEW…</p>
       </div>
     );
   }
@@ -55,8 +56,10 @@ export default function QuizReview() {
   if (hasError || !reviewData) {
     return (
       <div className="status-screen">
-        <div className="hero-icon">⚠️</div>
-        <h3 className="display-title">NO QUIZ DATA</h3>
+        <div className="hero-emblem" data-tone="error">
+          <AlertIcon size={28} />
+        </div>
+        <h1 className="display-title">NO QUIZ DATA</h1>
         <p className="muted">Complete a quiz first to see the review.</p>
         <button onClick={redirectToHome} className="btn-primary">
           START NEW QUIZ
@@ -71,10 +74,7 @@ export default function QuizReview() {
     <div className="page-review stack" style={{ "--gap": "1.5rem" } as React.CSSProperties}>
       <div className="card stack" style={{ "--gap": "1.25rem" } as React.CSSProperties}>
         <div className="row-start">
-          <div className="stack" style={{ "--gap": "0.4rem" } as React.CSSProperties}>
-            <p className="label">Review</p>
-            <h2 className="display-title">QUIZ ANSWERS</h2>
-          </div>
+          <h1 className="display-title">QUIZ ANSWERS</h1>
           <div className="text-right">
             <p className="label">Final Score</p>
             <p className="score-display score-display--lg">
@@ -99,7 +99,7 @@ export default function QuizReview() {
           const options = shuffledOptions[index];
 
           return (
-            <div key={index} className="card stack">
+            <div key={index} id={`q-${index + 1}`} className="card stack">
               <div className="row-start">
                 <div className="flex-1 stack" style={{ "--gap": "0.5rem" } as React.CSSProperties}>
                   <div className="row row-wrap">
@@ -112,7 +112,7 @@ export default function QuizReview() {
                   <p className="question-text">{question.question}</p>
                 </div>
                 <span className="review-mark" data-correct={isCorrect}>
-                  {isCorrect ? "✓" : "✗"}
+                  {isCorrect ? <CheckIcon size={15} /> : <XIcon size={15} />}
                 </span>
               </div>
 
