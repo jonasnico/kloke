@@ -20,43 +20,26 @@ export default function MultiplayerResults({
   onLeave,
 }: MultiplayerResultsProps) {
   return (
-    <div className="max-w-[560px] mx-auto">
-      <div className="card text-center p-10 mb-4">
-        <div className="text-5xl mb-4">🏆</div>
-        <h2
-          className="text-5xl tracking-[0.04em] mb-2"
-          style={{ fontFamily: "var(--font-display)" }}
-        >
-          GAME OVER!
-        </h2>
-        <p className="text-[var(--color-text-dim)]">
-          Room:{" "}
-          <span className="font-mono text-[var(--color-gold)]">{roomId}</span>
+    <div className="page-medium stack">
+      <div className="card card--hero stack" style={{ "--gap": "0.6rem" } as React.CSSProperties}>
+        <div className="hero-icon">🏆</div>
+        <h2 className="display-title display-title--lg">GAME OVER!</h2>
+        <p className="muted">
+          Room: <span className="mono-accent">{roomId}</span>
         </p>
       </div>
 
-      <div className="card mb-4">
-        <p className="label mb-4">Final Standings</p>
-        <div className="flex flex-col gap-2">
+      <div className="card stack">
+        <p className="label">Final Standings</p>
+        <div className="stack" style={{ "--gap": "0.5rem" } as React.CSSProperties}>
           {sortedPlayers.map((player, rank) => (
             <div
               key={player.id}
-              className="flex items-center gap-4 px-4 py-3 rounded-lg"
-              style={{
-                background:
-                  rank === 0
-                    ? "var(--color-gold-dim)"
-                    : "var(--color-surface-2)",
-                border: `1px solid ${rank === 0 ? "var(--color-gold)" : "var(--color-border)"}`,
-              }}
+              className="standing-row"
+              data-leader={rank === 0}
+              data-me={player.id === myId}
             >
-              <span
-                className="font-mono text-base w-6"
-                style={{
-                  color:
-                    rank === 0 ? "var(--color-gold)" : "var(--color-text-dim)",
-                }}
-              >
+              <span className="standing-rank">
                 {rank === 0
                   ? "🥇"
                   : rank === 1
@@ -65,24 +48,16 @@ export default function MultiplayerResults({
                       ? "🥉"
                       : `#${rank + 1}`}
               </span>
-              <span
-                className="flex-1 font-semibold"
-                style={{
-                  color:
-                    player.id === myId
-                      ? "var(--color-gold)"
-                      : "var(--color-text)",
-                }}
-              >
+              <span className="standing-name">
                 {player.name} {player.id === myId && "(you)"}
               </span>
-              <span className="score-display text-lg">{player.score}</span>
+              <span className="score-display">{player.score}</span>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="flex gap-3">
+      <div className="row">
         <button onClick={onLeave} className="btn-secondary flex-1">
           Leave Room
         </button>
@@ -95,9 +70,7 @@ export default function MultiplayerResults({
             PLAY AGAIN
           </button>
         ) : (
-          <p className="flex items-center font-mono text-xs text-[var(--color-text-dim)] tracking-[0.08em]">
-            WAITING FOR HOST...
-          </p>
+          <p className="mono-meta">WAITING FOR HOST...</p>
         )}
       </div>
     </div>

@@ -18,6 +18,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       content="Test your knowledge with this interactive quiz!"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -33,27 +34,25 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     <title>{title}</title>
     <script is:inline>
       const saved = localStorage.getItem("theme");
-      const preferred = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", saved ?? preferred);
+      if (saved === "light" || saved === "dark") {
+        document.documentElement.setAttribute("data-theme", saved);
+      }
     </script>
   </head>
   <body>
-    <div style="position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column;">
-      <header style="border-bottom: 1px solid var(--color-border); padding: 0 1.5rem;">
-        <div style="max-width: 900px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 64px;">
-          <a
-            href={`${base}/`}
-            style="font-family: var(--font-display); font-size: 1.6rem; letter-spacing: 0.06em; color: var(--color-gold); text-decoration: none; display: flex; align-items: center; gap: 0.5rem;"
-          >
-            <span style="font-size: 1.2rem;">⚡</span> QUIZZER
+    <div class="app-shell">
+      <header class="site-header">
+        <div class="header-inner">
+          <a href={`${base}/`} class="brand-link">
+            <span class="brand-icon">⚡</span> QUIZZER
           </a>
-          <nav style="display: flex; gap: 0.5rem; align-items: center;">
-            <a href={`${base}/`} class="btn-secondary" style="padding: 0.4rem 1rem; font-size: 0.8rem;">Solo</a>
-            <a href={`${base}/multiplayer`} class="btn-secondary" style="padding: 0.4rem 1rem; font-size: 0.8rem;">Multiplayer</a>
+          <nav class="site-nav">
+            <a href={`${base}/`} class="btn-secondary btn-sm">Solo</a>
+            <a href={`${base}/multiplayer`} class="btn-secondary btn-sm">Multiplayer</a>
             <button
               id="theme-toggle"
+              class="theme-toggle"
               aria-label="Toggle light/dark mode"
-              style="background: none; border: 1px solid var(--color-border); border-radius: 8px; padding: 0.4rem 0.6rem; cursor: pointer; color: var(--color-text-dim); font-size: 1rem; line-height: 1; transition: border-color 0.15s ease, color 0.15s ease;"
             >
               <span id="theme-icon">🌙</span>
             </button>
@@ -61,19 +60,19 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
         </div>
       </header>
 
-      <main style="flex: 1; padding: 2.5rem 1.5rem;">
-        <div style="max-width: 900px; margin: 0 auto;">
+      <main class="site-main">
+        <div class="main-inner">
           <slot />
         </div>
       </main>
 
-      <footer style="border-top: 1px solid var(--color-border); padding: 1.25rem 1.5rem; text-align: center;">
-        <p style="font-family: var(--font-mono); font-size: 0.7rem; color: var(--color-text-dim); letter-spacing: 0.08em;">
+      <footer class="site-footer">
+        <p class="footer-text">
           QUESTIONS FROM <a
             href="https://opentdb.com/"
             target="_blank"
             rel="noopener"
-            style="color: var(--color-gold); text-decoration: none;">OPEN TRIVIA DB</a
+            class="footer-link">OPEN TRIVIA DB</a
           >
         </p>
       </footer>
@@ -83,17 +82,25 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   <script>
     const btn = document.getElementById("theme-toggle");
     const icon = document.getElementById("theme-icon");
+    const colorSchemeQuery = window.matchMedia("(prefers-color-scheme: light)");
+
+    const getEffectiveTheme = () => {
+      const explicit = document.documentElement.getAttribute("data-theme");
+      if (explicit === "light" || explicit === "dark") return explicit;
+      return colorSchemeQuery.matches ? "light" : "dark";
+    };
 
     const updateIcon = () => {
-      const isDark = document.documentElement.getAttribute("data-theme") !== "light";
-      icon!.textContent = isDark ? "🌙" : "☀️";
+      if (icon) {
+        icon.textContent = getEffectiveTheme() === "light" ? "☀️" : "🌙";
+      }
     };
 
     updateIcon();
+    colorSchemeQuery.addEventListener("change", updateIcon);
 
     btn?.addEventListener("click", () => {
-      const current = document.documentElement.getAttribute("data-theme");
-      const next = current === "light" ? "dark" : "light";
+      const next = getEffectiveTheme() === "light" ? "dark" : "light";
       document.documentElement.setAttribute("data-theme", next);
       localStorage.setItem("theme", next);
       updateIcon();

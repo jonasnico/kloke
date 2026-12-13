@@ -45,28 +45,19 @@ export default function QuizReview() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[40vh] gap-4">
+      <div className="status-screen">
         <div className="spinner" />
-        <p className="font-mono text-xs text-[var(--color-text-dim)] tracking-[0.1em]">
-          LOADING REVIEW...
-        </p>
+        <p className="mono-meta">LOADING REVIEW...</p>
       </div>
     );
   }
 
   if (hasError || !reviewData) {
     return (
-      <div className="text-center py-16 px-4">
-        <div className="text-5xl mb-4">⚠️</div>
-        <h3
-          className="text-3xl tracking-[0.04em] mb-2"
-          style={{ fontFamily: "var(--font-display)" }}
-        >
-          NO QUIZ DATA
-        </h3>
-        <p className="text-[var(--color-text-dim)] mb-8">
-          Complete a quiz first to see the review.
-        </p>
+      <div className="status-screen">
+        <div className="hero-icon">⚠️</div>
+        <h3 className="display-title">NO QUIZ DATA</h3>
+        <p className="muted">Complete a quiz first to see the review.</p>
         <button onClick={redirectToHome} className="btn-primary">
           START NEW QUIZ
         </button>
@@ -77,26 +68,21 @@ export default function QuizReview() {
   const { questions, quizState, shuffledOptions } = reviewData;
 
   return (
-    <div className="max-w-[680px] mx-auto">
-      <div className="card mb-6">
-        <div className="flex justify-between items-start mb-5">
-          <div>
-            <p className="label mb-1.5">Review</p>
-            <h2
-              className="text-3xl tracking-[0.04em] m-0"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              QUIZ ANSWERS
-            </h2>
+    <div className="page-review stack" style={{ "--gap": "1.5rem" } as React.CSSProperties}>
+      <div className="card stack" style={{ "--gap": "1.25rem" } as React.CSSProperties}>
+        <div className="row-start">
+          <div className="stack" style={{ "--gap": "0.4rem" } as React.CSSProperties}>
+            <p className="label">Review</p>
+            <h2 className="display-title">QUIZ ANSWERS</h2>
           </div>
           <div className="text-right">
             <p className="label">Final Score</p>
-            <p className="score-display text-2xl font-bold">
+            <p className="score-display score-display--lg">
               {quizState.score}/{quizState.userAnswers.length}
             </p>
           </div>
         </div>
-        <div className="flex gap-3 flex-wrap">
+        <div className="row row-wrap">
           <a href={`${BASE_URL}/quiz`} className="btn-secondary">
             ← Back to Results
           </a>
@@ -106,85 +92,48 @@ export default function QuizReview() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-4">
+      <div className="stack">
         {questions.map((question, index) => {
           const userAnswer = quizState.userAnswers[index];
           const isCorrect = userAnswer === question.correct_answer;
           const options = shuffledOptions[index];
 
           return (
-            <div key={index} className="card">
-              <div className="flex justify-between items-start mb-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-1.5 flex-wrap">
-                    <span className="font-mono text-xs text-[var(--color-text-dim)]">
-                      Q{index + 1}
-                    </span>
-                    <span
-                      className={`${getDifficultyClass(question.difficulty)} px-2.5 py-0.5 rounded-full font-mono text-[0.6rem] tracking-[0.1em] uppercase`}
-                    >
+            <div key={index} className="card stack">
+              <div className="row-start">
+                <div className="flex-1 stack" style={{ "--gap": "0.5rem" } as React.CSSProperties}>
+                  <div className="row row-wrap">
+                    <span className="mono-meta">Q{index + 1}</span>
+                    <span className={`badge ${getDifficultyClass(question.difficulty)}`}>
                       {question.difficulty}
                     </span>
-                    <span className="font-mono text-[0.65rem] text-[var(--color-text-dim)]">
-                      {question.category}
-                    </span>
+                    <span className="mono-meta">{question.category}</span>
                   </div>
-                  <p className="font-semibold leading-relaxed">
-                    {question.question}
-                  </p>
+                  <p className="question-text">{question.question}</p>
                 </div>
-                <div className="ml-4 shrink-0">
-                  {isCorrect ? (
-                    <span className="font-mono font-bold text-lg text-[var(--color-green)]">
-                      ✓
-                    </span>
-                  ) : (
-                    <span className="font-mono font-bold text-lg text-[var(--color-red)]">
-                      ✗
-                    </span>
-                  )}
-                </div>
+                <span className="review-mark" data-correct={isCorrect}>
+                  {isCorrect ? "✓" : "✗"}
+                </span>
               </div>
 
-              <div className="flex flex-col gap-2">
+              <div className="stack" style={{ "--gap": "0.5rem" } as React.CSSProperties}>
                 {options.map((option) => {
                   const isCorrectOption = option === question.correct_answer;
                   const isUserWrongAnswer = option === userAnswer && !isCorrect;
+                  const state = isCorrectOption
+                    ? "correct"
+                    : isUserWrongAnswer
+                      ? "wrong"
+                      : undefined;
 
                   return (
-                    <div
-                      key={option}
-                      className="py-3 px-4 rounded-lg text-sm flex justify-between items-center border"
-                      style={
-                        isCorrectOption
-                          ? {
-                              background: "var(--color-green-dim)",
-                              borderColor: "var(--color-green)",
-                              color: "var(--color-green)",
-                            }
-                          : isUserWrongAnswer
-                            ? {
-                                background: "var(--color-red-dim)",
-                                borderColor: "var(--color-red)",
-                                color: "var(--color-red)",
-                              }
-                            : {
-                                background: "transparent",
-                                borderColor: "var(--color-border)",
-                                color: "var(--color-text-dim)",
-                              }
-                      }
-                    >
+                    <div key={option} className="review-option" data-state={state}>
                       <span>{option}</span>
                       {isCorrectOption && (
-                        <span className="font-mono text-[0.65rem] tracking-[0.08em]">
-                          CORRECT
-                        </span>
+                        <span className="answer-tag">CORRECT</span>
                       )}
                       {isUserWrongAnswer && (
-                        <span className="font-mono text-[0.65rem] tracking-[0.08em]">
-                          YOUR ANSWER
-                        </span>
+                        <span className="answer-tag">YOUR ANSWER</span>
                       )}
                     </div>
                   );
@@ -195,7 +144,7 @@ export default function QuizReview() {
         })}
       </div>
 
-      <div className="card mt-6 text-center">
+      <div className="card text-center">
         <button onClick={redirectToHome} className="btn-primary">
           START NEW QUIZ
         </button>

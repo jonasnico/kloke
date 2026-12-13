@@ -152,28 +152,19 @@ export default function QuizGame() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[40vh] gap-4">
+      <div className="status-screen">
         <div className="spinner" />
-        <p className="font-mono text-xs text-[var(--color-text-dim)] tracking-[0.1em]">
-          LOADING QUIZ...
-        </p>
+        <p className="mono-meta">LOADING QUIZ...</p>
       </div>
     );
   }
 
   if (hasError) {
     return (
-      <div className="text-center py-16 px-4">
-        <div className="text-5xl mb-4">⚠️</div>
-        <h3
-          className="text-3xl tracking-[0.04em] mb-2"
-          style={{ fontFamily: "var(--font-display)" }}
-        >
-          QUIZ NOT FOUND
-        </h3>
-        <p className="text-[var(--color-text-dim)] mb-8">
-          No quiz data found. Please start a new quiz.
-        </p>
+      <div className="status-screen">
+        <div className="hero-icon">⚠️</div>
+        <h3 className="display-title">QUIZ NOT FOUND</h3>
+        <p className="muted">No quiz data found. Please start a new quiz.</p>
         <button onClick={redirectToHome} className="btn-primary">
           START NEW QUIZ
         </button>
@@ -193,9 +184,9 @@ export default function QuizGame() {
           : RESULT_ICONS.NEEDS_IMPROVEMENT;
 
     return (
-      <div className="max-w-[640px] mx-auto relative">
+      <div className="page-wide stack">
         {showConfetti && (
-          <div className="fixed inset-0 flex items-center justify-center pointer-events-none z-50">
+          <div className="confetti-layer">
             <ConfettiExplosion
               force={percentage >= SCORE_THRESHOLDS.EXCELLENT ? 1.0 : 0.8}
               duration={percentage >= SCORE_THRESHOLDS.EXCELLENT ? 4000 : 3000}
@@ -205,39 +196,32 @@ export default function QuizGame() {
             />
           </div>
         )}
-        <div className="card mb-4">
-          <div className="flex justify-between items-center mb-3">
-            <div>
+        <div className="card stack">
+          <div className="row-between">
+            <div className="stack" style={{ "--gap": "0.2rem" } as React.CSSProperties}>
               <p className="label">Quiz Complete</p>
-              <p className="text-sm text-[var(--color-text-dim)]">
-                {questions.length} questions
-              </p>
+              <p className="muted">{questions.length} questions</p>
             </div>
             <div className="text-right">
               <p className="label">Final Score</p>
-              <p className="score-display text-2xl font-bold">
+              <p className="score-display score-display--lg">
                 {quizState.score}/{questions.length}
               </p>
             </div>
           </div>
           <div className="progress-bar">
-            <div className="progress-fill w-full" />
+            <div className="progress-fill" style={{ width: "100%" }} />
           </div>
         </div>
 
-        <div className="card text-center py-12 px-8 mb-4">
-          <div className="text-6xl mb-4">{resultIcon}</div>
-          <h2
-            className="text-5xl tracking-[0.04em] mb-4"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            QUIZ COMPLETE!
-          </h2>
-          <p className="text-[var(--color-text-dim)] mb-2">
+        <div className="card card--hero stack">
+          <div className="hero-icon">{resultIcon}</div>
+          <h2 className="display-title display-title--lg">QUIZ COMPLETE!</h2>
+          <p className="muted">
             You scored {quizState.score} out of {questions.length}
           </p>
-          <p className="score-display text-5xl font-bold">{percentage}%</p>
-          <div className="flex gap-3 justify-center mt-8 flex-wrap">
+          <p className="score-display score-display--xl">{percentage}%</p>
+          <div className="row-center row-wrap">
             <a href={`${BASE_URL}/review`} className="btn-secondary">
               Review Answers
             </a>
@@ -259,27 +243,23 @@ export default function QuizGame() {
   const options = shuffledOptions[quizState.currentQuestionIndex];
 
   return (
-    <div className="max-w-[640px] mx-auto relative">
-      <div className="card mb-4">
-        <div className="flex justify-between items-center mb-3">
-          <div>
+    <div className="page-wide stack">
+      <div className="card stack">
+        <div className="row-between">
+          <div className="stack" style={{ "--gap": "0.2rem" } as React.CSSProperties}>
             <p className="label">
               {formatQuestionNumber(
                 quizState.currentQuestionIndex,
                 totalQuestions
               )}
             </p>
-            <p className="text-xs text-[var(--color-text-dim)] mt-0.5">
-              {currentQuestion.category}
-            </p>
+            <p className="muted">{currentQuestion.category}</p>
           </div>
           <div className="text-right">
             <p className="label">Score</p>
-            <p className="score-display text-2xl">
+            <p className="score-display score-display--lg">
               {quizState.score}
-              <span className="text-sm text-[var(--color-text-dim)]">
-                /{totalQuestions}
-              </span>
+              <span className="score-total">/{totalQuestions}</span>
             </p>
           </div>
         </div>
@@ -291,18 +271,14 @@ export default function QuizGame() {
         </div>
       </div>
 
-      <div className="card mb-4">
-        <div className="flex items-center gap-3 mb-5">
-          <span
-            className={`${getDifficultyClass(currentQuestion.difficulty)} px-3 py-1 rounded-full font-mono text-[0.65rem] tracking-[0.1em] uppercase`}
-          >
+      <div className="card stack" style={{ "--gap": "1.25rem" } as React.CSSProperties}>
+        <div className="row">
+          <span className={`badge ${getDifficultyClass(currentQuestion.difficulty)}`}>
             {currentQuestion.difficulty}
           </span>
         </div>
-        <h3 className="text-lg font-semibold leading-relaxed mb-6">
-          {currentQuestion.question}
-        </h3>
-        <div className="flex flex-col gap-2.5">
+        <h3 className="question-text">{currentQuestion.question}</h3>
+        <div className="stack" style={{ "--gap": "0.6rem" } as React.CSSProperties}>
           {options.map((option) => (
             <button
               key={option}
@@ -316,41 +292,24 @@ export default function QuizGame() {
         </div>
 
         {feedback && (
-          <div
-            className="mt-4 py-3.5 px-4 rounded-[10px] flex items-center justify-between gap-3"
-            style={{
-              borderLeft: `4px solid ${feedback.isCorrect ? "var(--color-green)" : "var(--color-red)"}`,
-              background: feedback.isCorrect
-                ? "var(--color-green-dim)"
-                : "var(--color-red-dim)",
-            }}
-          >
-            <div className="flex items-center gap-2.5">
-              <span className="text-lg">{feedback.isCorrect ? "✅" : "❌"}</span>
+          <div className="feedback-banner" data-correct={feedback.isCorrect}>
+            <div className="row" style={{ "--gap": "0.6rem" } as React.CSSProperties}>
+              <span>{feedback.isCorrect ? "✅" : "❌"}</span>
               <div>
-                <p
-                  className="font-bold text-sm"
-                  style={{
-                    color: feedback.isCorrect
-                      ? "var(--color-green)"
-                      : "var(--color-red)",
-                  }}
-                >
+                <p className="feedback-title">
                   {feedback.isCorrect ? "Correct!" : "Incorrect"}
                 </p>
                 {!feedback.isCorrect && (
-                  <p className="text-xs text-[var(--color-text-dim)] mt-0.5">
-                    Correct answer:{" "}
-                    <strong className="text-[var(--color-green)]">
-                      {feedback.correctAnswer}
-                    </strong>
+                  <p className="feedback-detail">
+                    Correct answer: <strong>{feedback.correctAnswer}</strong>
                   </p>
                 )}
               </div>
             </div>
             <button
               onClick={clearFeedback}
-              className="bg-transparent border-none cursor-pointer text-[var(--color-text-dim)] text-lg leading-none p-1 shrink-0"
+              className="feedback-close"
+              aria-label="Dismiss feedback"
             >
               ×
             </button>
@@ -358,7 +317,7 @@ export default function QuizGame() {
         )}
       </div>
 
-      <div className="flex justify-between items-center">
+      <div className="row-between">
         <button
           onClick={goToPreviousQuestion}
           disabled={quizState.currentQuestionIndex === 0}

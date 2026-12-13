@@ -6,49 +6,41 @@ const { MIN_QUESTIONS, MAX_QUESTIONS, DEFAULT_QUESTIONS } = QUIZ_LIMITS;
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 ---
 
-<div
-  id="quiz-config-root"
-  data-base={base}
-  style="max-width: 640px; margin: 0 auto;"
->
-  <div class="card" style="padding: 2.5rem;">
-    <div style="margin-bottom: 2rem;">
-      <p class="label" style="margin-bottom: 0.4rem;">Configure</p>
-      <h2 style="font-family: var(--font-display); font-size: 2.2rem; letter-spacing: 0.04em; margin: 0;">
-        SOLO QUIZ
-      </h2>
+<div id="quiz-config-root" data-base={base} class="page-wide">
+  <div class="card card--padded">
+    <div class="section-header stack" style="--gap: 0.4rem">
+      <p class="label">Configure</p>
+      <h2 class="display-title">SOLO QUIZ</h2>
     </div>
 
-    <form id="quiz-form" style="display: flex; flex-direction: column; gap: 1.75rem;">
-      <div>
-        <p class="label" style="margin-bottom: 1rem;">Number of Questions</p>
-        <div style="text-align: center; margin-bottom: 1rem;">
-          <div style="display: inline-flex; align-items: center; justify-content: center; width: 88px; height: 88px; border-radius: 50%; border: 2px solid var(--color-gold); background: var(--color-gold-dim);">
-            <span
-              id="amount-display"
-              style="font-family: var(--font-display); font-size: 2.5rem; color: var(--color-gold);"
-            >{DEFAULT_QUESTIONS}</span>
+    <form id="quiz-form" class="stack" style="--gap: 1.75rem">
+      <div class="stack" style="--gap: 0.75rem">
+        <p class="label">Number of Questions</p>
+        <div class="stack text-center" style="--gap: 0.5rem; align-items: center">
+          <div class="amount-badge">
+            <span id="amount-display" class="amount-value">{DEFAULT_QUESTIONS}</span>
           </div>
-          <p style="font-family: var(--font-mono); font-size: 0.7rem; color: var(--color-text-dim); margin-top: 0.5rem; letter-spacing: 0.08em;">QUESTIONS</p>
+          <p class="mono-meta">QUESTIONS</p>
         </div>
-        <input
-          type="range"
-          id="amount"
-          name="amount"
-          min={MIN_QUESTIONS}
-          max={MAX_QUESTIONS}
-          value={DEFAULT_QUESTIONS}
-          class="slider"
-          style="width: 100%; height: 6px; background: var(--color-border); border-radius: 99px; appearance: none; outline: none; cursor: pointer;"
-        />
-        <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.7rem; color: var(--color-text-dim); margin-top: 0.5rem; letter-spacing: 0.08em;">
-          <span>{MIN_QUESTIONS}</span>
-          <span>{MAX_QUESTIONS}</span>
+        <div>
+          <input
+            type="range"
+            id="amount"
+            name="amount"
+            min={MIN_QUESTIONS}
+            max={MAX_QUESTIONS}
+            value={DEFAULT_QUESTIONS}
+            class="slider"
+          />
+          <div class="slider-bounds">
+            <span>{MIN_QUESTIONS}</span>
+            <span>{MAX_QUESTIONS}</span>
+          </div>
         </div>
       </div>
 
       <div>
-        <label for="category" class="label" style="display: block; margin-bottom: 0.6rem;">Category</label>
+        <label for="category" class="label field-label">Category</label>
         <select id="category" name="category" class="input-field">
           <option value="">Any Category</option>
           {categories.map((cat) => (
@@ -57,97 +49,64 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
         </select>
       </div>
 
-      <div>
-        <p class="label" style="margin-bottom: 0.8rem;">Difficulty</p>
-        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+      <div class="stack" style="--gap: 0.75rem">
+        <p class="label">Difficulty</p>
+        <div class="pill-group">
           {[
             { value: "", label: "Any" },
             { value: "easy", label: "Easy" },
             { value: "medium", label: "Medium" },
             { value: "hard", label: "Hard" },
           ].map((opt) => (
-            <label class="difficulty-option" style="cursor: pointer;">
+            <label class="pill-option">
               <input
                 type="radio"
                 name="difficulty"
                 value={opt.value}
                 checked={opt.value === ""}
-                style="display: none;"
               />
-              <span class={`difficulty-pill ${opt.value === "" ? "difficulty-pill--active" : ""}`} data-value={opt.value}>
-                {opt.label}
-              </span>
+              <span class="pill">{opt.label}</span>
             </label>
           ))}
         </div>
       </div>
 
-      <div>
-        <p class="label" style="margin-bottom: 0.8rem;">Question Type</p>
-        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+      <div class="stack" style="--gap: 0.75rem">
+        <p class="label">Question Type</p>
+        <div class="pill-group">
           {[
             { value: "", label: "Any" },
             { value: "multiple", label: "Multiple Choice" },
             { value: "boolean", label: "True / False" },
           ].map((opt) => (
-            <label class="difficulty-option" style="cursor: pointer;">
+            <label class="pill-option">
               <input
                 type="radio"
                 name="type"
                 value={opt.value}
                 checked={opt.value === ""}
-                style="display: none;"
               />
-              <span class={`difficulty-pill ${opt.value === "" ? "difficulty-pill--active" : ""}`} data-value={opt.value}>
-                {opt.label}
-              </span>
+              <span class="pill">{opt.label}</span>
             </label>
           ))}
         </div>
       </div>
 
-      <button type="submit" id="start-btn" class="btn-primary" style="width: 100%; text-align: center; margin-top: 0.5rem;">
+      <button type="submit" id="start-btn" class="btn-primary btn-full">
         START QUIZ
       </button>
     </form>
 
-    <div id="error-box" style="display: none; margin-top: 1rem; padding: 1rem 1.25rem; background: var(--color-red-dim); border: 1px solid var(--color-red); border-radius: 8px;">
-      <p style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--color-red);" id="error-msg"></p>
+    <div id="error-box" class="alert-error" hidden>
+      <p id="error-msg"></p>
     </div>
   </div>
 </div>
 
-<div id="loading-overlay" style="display: none; position: fixed; inset: 0; background: rgba(7,7,17,0.85); z-index: 999; align-items: center; justify-content: center; flex-direction: column; gap: 1rem;">
+<div id="loading-overlay" class="loading-overlay">
   <div class="spinner"></div>
-  <p style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--color-text-dim); letter-spacing: 0.1em;">LOADING QUESTIONS...</p>
+  <p class="mono-meta">LOADING QUESTIONS...</p>
 </div>
-
-<style>
-  .difficulty-pill {
-    display: inline-block;
-    padding: 0.4rem 1rem;
-    border-radius: 999px;
-    border: 1px solid var(--color-border);
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.06em;
-    color: var(--color-text-dim);
-    transition: all 0.15s ease;
-    background: transparent;
-    user-select: none;
-  }
-
-  .difficulty-pill--active {
-    border-color: var(--color-gold);
-    color: var(--color-gold);
-    background: var(--color-gold-dim);
-  }
-
-  .difficulty-option:hover .difficulty-pill:not(.difficulty-pill--active) {
-    border-color: var(--color-text-dim);
-    color: var(--color-text);
-  }
-</style>
 
 <script>
   import { TriviaAPI } from "../utils/api";
@@ -168,25 +127,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     amountDisplay.textContent = amountInput.value;
   });
 
-  document
-    .querySelectorAll<HTMLInputElement>(".difficulty-option input[type=radio]")
-    .forEach((radio) => {
-      radio.addEventListener("change", () => {
-        const group = radio.closest(".difficulty-option")?.parentElement;
-        group?.querySelectorAll(".difficulty-pill").forEach((pill) => {
-          pill.classList.remove("difficulty-pill--active");
-        });
-        radio
-          .closest(".difficulty-option")
-          ?.querySelector(".difficulty-pill")
-          ?.classList.add("difficulty-pill--active");
-      });
-    });
-
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    errorBox.style.display = "none";
-    loadingOverlay.style.display = "flex";
+    errorBox.hidden = true;
+    loadingOverlay.dataset.visible = "true";
     startBtn.disabled = true;
 
     const formData = new FormData(form);
@@ -212,9 +156,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       sessionStorage.setItem(STORAGE_KEYS.QUIZ_CONFIG, JSON.stringify(config));
       window.location.href = `${base}/quiz`;
     } catch (err) {
-      loadingOverlay.style.display = "none";
+      delete loadingOverlay.dataset.visible;
       startBtn.disabled = false;
-      errorBox.style.display = "block";
+      errorBox.hidden = false;
       errorMsg.textContent =
         err instanceof Error ? err.message : "An unexpected error occurred.";
     }

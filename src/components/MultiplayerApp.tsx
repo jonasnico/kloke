@@ -220,19 +220,14 @@ export default function MultiplayerApp() {
 
   if (!gameState) {
     return (
-      <div className="max-w-[520px] mx-auto">
-        <div className="card p-10">
-          <div className="mb-8">
-            <p className="label mb-1.5">Real-Time</p>
-            <h2
-              className="text-4xl tracking-[0.04em] m-0"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              MULTIPLAYER
-            </h2>
+      <div className="page-narrow">
+        <div className="card card--padded">
+          <div className="section-header stack" style={{ "--gap": "0.4rem" } as React.CSSProperties}>
+            <p className="label">Real-Time</p>
+            <h2 className="display-title">MULTIPLAYER</h2>
           </div>
 
-          <div className="flex gap-2 mb-7">
+          <div className="mode-tabs">
             {(["create", "join"] as const).map((mode) => (
               <button
                 key={mode}
@@ -240,28 +235,17 @@ export default function MultiplayerApp() {
                   setJoinMode(mode);
                   setError(null);
                 }}
-                className="flex-1 py-2.5 px-3 rounded-lg font-mono text-xs tracking-[0.08em] uppercase cursor-pointer"
-                style={{
-                  border:
-                    joinMode === mode
-                      ? "1px solid var(--color-gold)"
-                      : "1px solid var(--color-border)",
-                  background:
-                    joinMode === mode ? "var(--color-gold-dim)" : "transparent",
-                  color:
-                    joinMode === mode
-                      ? "var(--color-gold)"
-                      : "var(--color-text-dim)",
-                }}
+                className="mode-tab"
+                data-active={joinMode === mode}
               >
                 {mode === "create" ? "Create Room" : "Join Room"}
               </button>
             ))}
           </div>
 
-          <div className="flex flex-col gap-4">
+          <div className="stack">
             <div>
-              <label className="label block mb-2">Your Name</label>
+              <label className="label field-label">Your Name</label>
               <input
                 className="input-field"
                 type="text"
@@ -278,9 +262,9 @@ export default function MultiplayerApp() {
 
             {joinMode === "join" && (
               <div>
-                <label className="label block mb-2">Room Code</label>
+                <label className="label field-label">Room Code</label>
                 <input
-                  className="input-field font-mono tracking-[0.2em] uppercase text-lg"
+                  className="input-field input-code"
                   type="text"
                   placeholder="ABC123"
                   value={codeInput}
@@ -292,23 +276,21 @@ export default function MultiplayerApp() {
             )}
 
             {error && (
-              <div className="px-4 py-3 rounded-lg bg-[var(--color-red-dim)] border border-[var(--color-red)]">
-                <p className="font-mono text-xs text-[var(--color-red)]">
-                  {error}
-                </p>
+              <div className="alert-error">
+                <p>{error}</p>
               </div>
             )}
 
             <button
               onClick={joinMode === "create" ? handleCreate : handleJoin}
               disabled={isConnecting}
-              className="btn-primary w-full text-center mt-1"
+              className="btn-primary btn-full"
             >
               {isConnecting ? (
-                <span className="flex items-center justify-center gap-3">
+                <>
                   <span className="spinner-sm" />
                   CONNECTING...
-                </span>
+                </>
               ) : joinMode === "create" ? (
                 "CREATE ROOM"
               ) : (

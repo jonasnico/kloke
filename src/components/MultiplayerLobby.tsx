@@ -42,94 +42,61 @@ export default function MultiplayerLobby({
   };
 
   return (
-    <div className="max-w-[560px] mx-auto">
-      <div className="card mb-4 text-center p-8">
-        <p className="label mb-3">Room Code</p>
+    <div className="page-medium stack">
+      <div className="card card--hero stack" style={{ "--gap": "0.75rem" } as React.CSSProperties}>
+        <p className="label">Room Code</p>
         <div className="room-code">{roomId}</div>
-        <div className="mt-3 flex flex-col items-center gap-2">
-          <p className="text-sm text-[var(--color-text-dim)]">
-            Share this code with friends to join
-          </p>
+        <p className="muted">Share this code with friends to join</p>
+        <div>
           <button
             type="button"
             onClick={handleCopyCode}
-            className="btn-secondary !py-1.5 !px-3.5 !text-xs"
+            className="btn-secondary btn-sm"
           >
             {copied ? "Copied!" : "Copy Code"}
           </button>
         </div>
       </div>
 
-      <div className="card mb-4">
-        <div className="flex justify-between items-center mb-4">
+      <div className="card stack">
+        <div className="row-between">
           <p className="label">Players ({gameState.players.length})</p>
-          <div className="flex items-center gap-2">
-            <div
-              className="w-2 h-2 rounded-full"
-              style={{
-                background: isReconnecting
-                  ? "var(--color-gold)"
-                  : "var(--color-green)",
-                boxShadow: isReconnecting
-                  ? "0 0 8px var(--color-gold)"
-                  : "0 0 8px var(--color-green)",
-              }}
-            />
-            <span
-              className="font-mono text-[0.7rem]"
-              style={{
-                color: isReconnecting
-                  ? "var(--color-gold)"
-                  : "var(--color-green)",
-              }}
-            >
-              {isReconnecting ? "RECONNECTING..." : "LIVE"}
-            </span>
+          <div
+            className="status-indicator"
+            data-state={isReconnecting ? "reconnecting" : "live"}
+          >
+            <span className="status-dot" />
+            <span>{isReconnecting ? "RECONNECTING..." : "LIVE"}</span>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="row row-wrap" style={{ "--gap": "0.5rem" } as React.CSSProperties}>
           {gameState.players.map((player) => (
             <div
               key={player.id}
               className="player-chip"
-              style={{
-                ...(player.id === myId
-                  ? {
-                      borderColor: "var(--color-gold)",
-                      color: "var(--color-gold)",
-                    }
-                  : {}),
-                opacity: player.connected ? 1 : 0.5,
-              }}
+              data-me={player.id === myId}
+              data-connected={player.connected}
             >
-              {player.isHost && <span className="text-xs">👑</span>}
+              {player.isHost && <span>👑</span>}
               <span>{player.name}</span>
-              {player.id === myId && (
-                <span className="font-mono text-[0.6rem] text-[var(--color-text-dim)]">
-                  (you)
-                </span>
-              )}
-              {!player.connected && (
-                <span className="font-mono text-[0.6rem] text-[var(--color-text-dim)]">
-                  (away)
-                </span>
-              )}
+              {player.id === myId && <span className="mono-meta">(you)</span>}
+              {!player.connected && <span className="mono-meta">(away)</span>}
             </div>
           ))}
         </div>
       </div>
 
       {isHost && (
-        <div className="card mb-4">
-          <p className="label mb-4">Quiz Settings</p>
-          <div className="flex flex-col gap-3">
+        <div className="card stack">
+          <p className="label">Quiz Settings</p>
+          <div className="stack" style={{ "--gap": "0.85rem" } as React.CSSProperties}>
             <div>
-              <label className="label block mb-1.5 !text-[0.65rem]">
+              <label className="label field-label">
                 Questions: {quizConfig.amount}
               </label>
               <input
                 type="range"
-                className="slider w-full h-1.5 rounded-full appearance-none cursor-pointer bg-[var(--color-border)]"
+                className="slider"
                 min={QUIZ_LIMITS.MIN_QUESTIONS}
                 max={Math.min(30, QUIZ_LIMITS.MAX_QUESTIONS)}
                 value={quizConfig.amount}
@@ -142,9 +109,7 @@ export default function MultiplayerLobby({
               />
             </div>
             <div>
-              <label className="label block mb-1.5 !text-[0.65rem]">
-                Category
-              </label>
+              <label className="label field-label">Category</label>
               <select
                 className="input-field"
                 value={quizConfig.category ?? ""}
@@ -165,11 +130,9 @@ export default function MultiplayerLobby({
                 ))}
               </select>
             </div>
-            <div className="flex gap-3">
+            <div className="row">
               <div className="flex-1">
-                <label className="label block mb-1.5 !text-[0.65rem]">
-                  Difficulty
-                </label>
+                <label className="label field-label">Difficulty</label>
                 <select
                   className="input-field"
                   value={quizConfig.difficulty ?? ""}
@@ -189,9 +152,7 @@ export default function MultiplayerLobby({
                 </select>
               </div>
               <div className="flex-1">
-                <label className="label block mb-1.5 !text-[0.65rem]">
-                  Type
-                </label>
+                <label className="label field-label">Type</label>
                 <select
                   className="input-field"
                   value={quizConfig.type ?? ""}
@@ -214,12 +175,12 @@ export default function MultiplayerLobby({
       )}
 
       {error && (
-        <div className="mb-4 px-4 py-3 rounded-lg bg-[var(--color-red-dim)] border border-[var(--color-red)]">
-          <p className="font-mono text-xs text-[var(--color-red)]">{error}</p>
+        <div className="alert-error">
+          <p>{error}</p>
         </div>
       )}
 
-      <div className="flex gap-3">
+      <div className="row">
         <button onClick={onLeave} className="btn-secondary">
           Leave
         </button>
@@ -227,21 +188,19 @@ export default function MultiplayerLobby({
           <button
             onClick={onStartGame}
             disabled={isFetchingQuestions || isReconnecting}
-            className="btn-primary flex-1 text-center"
+            className="btn-primary flex-1"
           >
             {isFetchingQuestions ? (
-              <span className="flex items-center justify-center gap-3">
+              <>
                 <span className="spinner-sm" />
                 LOADING...
-              </span>
+              </>
             ) : (
               "START GAME"
             )}
           </button>
         ) : (
-          <p className="text-sm text-[var(--color-text-dim)] flex items-center">
-            Waiting for host to start...
-          </p>
+          <p className="muted">Waiting for host to start...</p>
         )}
       </div>
     </div>

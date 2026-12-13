@@ -44,73 +44,47 @@ export default function MultiplayerGame({
   };
 
   return (
-    <div className="max-w-[640px] mx-auto">
+    <div className="page-wide stack">
       {isReconnecting && (
-        <div className="mb-4 px-4 py-2.5 rounded-lg bg-[var(--color-gold-dim)] border border-[var(--color-gold)] flex items-center gap-2.5">
-          <span className="spinner-sm text-[var(--color-gold)]" />
-          <p className="font-mono text-xs text-[var(--color-gold)]">
-            Reconnecting to room...
-          </p>
+        <div className="alert-warning">
+          <span className="spinner-sm" />
+          <p>Reconnecting to room...</p>
         </div>
       )}
 
-      <div className="card mb-4">
-        <div className="flex justify-between items-center mb-3">
-          <div>
+      <div className="card stack">
+        <div className="row-between">
+          <div className="stack" style={{ "--gap": "0.2rem" } as React.CSSProperties}>
             <p className="label">
               Question {gameState.currentQuestionIndex + 1}/
               {gameState.questions.length}
             </p>
-            <p className="font-mono text-[0.7rem] text-[var(--color-text-dim)] mt-0.5">
+            <p className="mono-meta">
               {answeredCount}/{gameState.players.length} answered
             </p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="row" style={{ "--gap": "1rem" } as React.CSSProperties}>
             <div className="text-right">
               <p className="label">My Score</p>
-              <p className="score-display text-xl">{me?.score ?? 0}</p>
+              <p className="score-display">{me?.score ?? 0}</p>
             </div>
             {!isRevealed && (
-              <div className="relative w-10 h-10">
-                <svg
-                  viewBox="0 0 40 40"
-                  className="w-10 h-10 -rotate-90"
-                >
+              <div
+                className="timer-ring"
+                data-urgent={gameState.timeLeft <= 5}
+              >
+                <svg viewBox="0 0 40 40" className="timer-svg">
+                  <circle cx="20" cy="20" r="17" className="timer-track" />
                   <circle
                     cx="20"
                     cy="20"
                     r="17"
-                    fill="none"
-                    stroke="var(--color-border)"
-                    strokeWidth="3"
-                  />
-                  <circle
-                    cx="20"
-                    cy="20"
-                    r="17"
-                    fill="none"
-                    stroke={
-                      gameState.timeLeft <= 5
-                        ? "var(--color-red)"
-                        : "var(--color-gold)"
-                    }
-                    strokeWidth="3"
+                    className="timer-progress"
                     strokeDasharray={`${2 * Math.PI * 17}`}
                     strokeDashoffset={`${2 * Math.PI * 17 * (1 - gameState.timeLeft / 20)}`}
-                    style={{ transition: "stroke-dashoffset 1s linear" }}
                   />
                 </svg>
-                <span
-                  className="absolute inset-0 flex items-center justify-center font-mono text-xs"
-                  style={{
-                    color:
-                      gameState.timeLeft <= 5
-                        ? "var(--color-red)"
-                        : "var(--color-gold)",
-                  }}
-                >
-                  {gameState.timeLeft}
-                </span>
+                <span className="timer-value">{gameState.timeLeft}</span>
               </div>
             )}
           </div>
@@ -125,48 +99,35 @@ export default function MultiplayerGame({
         </div>
       </div>
 
-      <div className="card mb-4">
-        <div className="flex flex-wrap items-center gap-3 mb-5">
-          <span
-            className={`${getDifficultyClass(currentQuestion.difficulty)} px-3 py-1 rounded-full font-mono text-[0.65rem] tracking-[0.1em] uppercase`}
-          >
+      <div className="card stack" style={{ "--gap": "1.25rem" } as React.CSSProperties}>
+        <div className="row row-wrap">
+          <span className={`badge ${getDifficultyClass(currentQuestion.difficulty)}`}>
             {currentQuestion.difficulty}
           </span>
-          <span className="font-mono text-[0.65rem] text-[var(--color-text-dim)]">
-            {currentQuestion.category}
-          </span>
+          <span className="mono-meta">{currentQuestion.category}</span>
         </div>
 
-        <h3 className="text-lg font-semibold leading-relaxed mb-6">
-          {currentQuestion.question}
-        </h3>
+        <h3 className="question-text">{currentQuestion.question}</h3>
 
-        <div className="flex flex-col gap-2.5">
+        <div className="stack" style={{ "--gap": "0.6rem" } as React.CSSProperties}>
           {options.map((option) => (
             <button
               key={option}
               onClick={() => !hasAnswered && !isRevealed && onAnswer(option)}
               disabled={hasAnswered || isRevealed || isReconnecting}
               className={getOptionClass(option)}
-              style={
+              data-locked={
                 !isRevealed && hasAnswered && option === myAnswer
-                  ? {
-                      borderColor: "var(--color-gold)",
-                      background: "var(--color-gold-dim)",
-                    }
+                  ? "true"
                   : undefined
               }
             >
               {option}
               {!isRevealed && hasAnswered && option === myAnswer && (
-                <span className="font-mono text-[0.65rem] ml-2 text-[var(--color-gold)]">
-                  LOCKED IN
-                </span>
+                <span className="answer-tag answer-tag--gold">LOCKED IN</span>
               )}
               {isRevealed && option === gameState.correctAnswer && (
-                <span className="font-mono text-[0.65rem] ml-2">
-                  ✓ CORRECT
-                </span>
+                <span className="answer-tag">✓ CORRECT</span>
               )}
             </button>
           ))}
@@ -174,34 +135,18 @@ export default function MultiplayerGame({
       </div>
 
       {isRevealed && (
-        <div className="card mb-4">
-          <p className="label mb-3">Scores</p>
-          <div className="flex flex-col gap-1.5">
+        <div className="card stack">
+          <p className="label">Scores</p>
+          <div className="stack" style={{ "--gap": "0.4rem" } as React.CSSProperties}>
             {sortedPlayers.map((player, rank) => (
               <div
                 key={player.id}
-                className="flex items-center gap-3 px-3 py-2 rounded-lg"
-                style={{
-                  background:
-                    player.id === myId ? "var(--color-gold-dim)" : "transparent",
-                  border: `1px solid ${player.id === myId ? "var(--color-gold)" : "transparent"}`,
-                }}
+                className="score-row"
+                data-me={player.id === myId}
               >
-                <span className="font-mono text-[0.7rem] text-[var(--color-text-dim)] w-5">
-                  #{rank + 1}
-                </span>
-                <span
-                  className="flex-1 text-sm"
-                  style={{
-                    color:
-                      player.id === myId
-                        ? "var(--color-gold)"
-                        : "var(--color-text)",
-                  }}
-                >
-                  {player.name}
-                </span>
-                <span className="score-display text-base">{player.score}</span>
+                <span className="score-rank">#{rank + 1}</span>
+                <span className="score-name">{player.name}</span>
+                <span className="score-display">{player.score}</span>
               </div>
             ))}
           </div>
@@ -209,7 +154,7 @@ export default function MultiplayerGame({
       )}
 
       {isHost && isRevealed && (
-        <div className="flex justify-end">
+        <div className="row-end">
           <button
             onClick={onNextQuestion}
             disabled={isReconnecting}
@@ -223,9 +168,7 @@ export default function MultiplayerGame({
       )}
 
       {!isHost && isRevealed && (
-        <p className="text-center font-mono text-xs text-[var(--color-text-dim)] tracking-[0.08em]">
-          WAITING FOR HOST...
-        </p>
+        <p className="mono-meta text-center">WAITING FOR HOST...</p>
       )}
     </div>
   );

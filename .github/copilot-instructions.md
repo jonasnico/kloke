@@ -7,7 +7,7 @@ This is an Astro trivia quiz application with React components and real-time mul
 - **Framework**: Astro (static output, deployed to GitHub Pages)
 - **Frontend interactivity**: React with TypeScript — used only where truly needed
 - **Multiplayer**: PartyServer on Cloudflare Workers + Durable Objects (`party/index.ts`, client via `partysocket`)
-- **Styling**: Tailwind CSS + CSS custom properties (design system in `src/styles/global.css`)
+- **Styling**: Modern plain CSS with CSS custom properties, `@layer`, `light-dark()`, `color-mix()`, native nesting, and `:has()` (design system in `src/styles/global.css`)
 - **Package manager**: pnpm
 - **API**: Open Trivia Database (https://opentdb.com/)
 
@@ -38,7 +38,7 @@ The app uses an **"Arcade Showdown"** dark game-show aesthetic. CSS custom prope
 - `--font-mono: "Space Mono"` — scores, codes, timers
 - `--font-body: "Outfit"` — body text
 
-Use the defined CSS classes (`.card`, `.btn-primary`, `.btn-secondary`, `.answer-btn`, `.score-display`, `.label`, `.room-code`, `.difficulty-*`) rather than raw Tailwind for components. Tailwind utilities are still available for layout/spacing.
+Use the semantic layout and component classes in `src/styles/global.css` (`.card`, `.stack`, `.row`, `.row-between`, `.btn-primary`, `.btn-secondary`, `.answer-btn`, `.score-display`, `.label`, `.room-code`, `.difficulty-*`) rather than inline styles.
 
 ## Multiplayer Architecture
 

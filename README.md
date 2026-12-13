@@ -11,7 +11,7 @@ A multiplayer trivia quiz app built with Astro, React, and Cloudflare PartyServe
 | Layer | Tech |
 |---|---|
 | Frontend | Astro + React (TypeScript) |
-| Styling | Tailwind CSS + CSS custom properties |
+| Styling | Modern plain CSS (`@layer`, `light-dark()`, `color-mix()`, nesting, `:has()`) |
 | Multiplayer | [PartyServer](https://github.com/cloudflare/partykit/tree/main/packages/partyserver) + `partysocket` (WebSockets on Cloudflare Durable Objects) |
 | Questions API | [Open Trivia Database](https://opentdb.com/) |
 | Frontend hosting | GitHub Pages (static) |
