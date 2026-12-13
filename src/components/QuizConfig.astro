@@ -3,11 +3,12 @@ import { TRIVIA_CATEGORIES, QUIZ_LIMITS } from "../types";
 
 const categories = TRIVIA_CATEGORIES;
 const { MIN_QUESTIONS, MAX_QUESTIONS, DEFAULT_QUESTIONS } = QUIZ_LIMITS;
-const base = import.meta.env.BASE_URL;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 ---
 
 <div
   id="quiz-config-root"
+  data-base={base}
   style="max-width: 640px; margin: 0 auto;"
 >
   <div class="card" style="padding: 2.5rem;">
@@ -117,15 +118,11 @@ const base = import.meta.env.BASE_URL;
 </div>
 
 <div id="loading-overlay" style="display: none; position: fixed; inset: 0; background: rgba(7,7,17,0.85); z-index: 999; align-items: center; justify-content: center; flex-direction: column; gap: 1rem;">
-  <div style="width: 48px; height: 48px; border: 3px solid var(--color-border); border-top-color: var(--color-gold); border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
+  <div class="spinner"></div>
   <p style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--color-text-dim); letter-spacing: 0.1em;">LOADING QUESTIONS...</p>
 </div>
 
 <style>
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
-
   .difficulty-pill {
     display: inline-block;
     padding: 0.4rem 1rem;
@@ -152,34 +149,39 @@ const base = import.meta.env.BASE_URL;
   }
 </style>
 
-<script define:vars={{ base }}>
-  const amountInput = document.getElementById("amount");
-  const amountDisplay = document.getElementById("amount-display");
-  const form = document.getElementById("quiz-form");
-  const startBtn = document.getElementById("start-btn");
-  const errorBox = document.getElementById("error-box");
-  const errorMsg = document.getElementById("error-msg");
-  const loadingOverlay = document.getElementById("loading-overlay");
+<script>
+  import { TriviaAPI } from "../utils/api";
+  import { STORAGE_KEYS } from "../types";
+  import type { QuizConfig } from "../types";
+
+  const root = document.getElementById("quiz-config-root") as HTMLElement;
+  const base = root.dataset.base ?? "";
+  const amountInput = document.getElementById("amount") as HTMLInputElement;
+  const amountDisplay = document.getElementById("amount-display") as HTMLElement;
+  const form = document.getElementById("quiz-form") as HTMLFormElement;
+  const startBtn = document.getElementById("start-btn") as HTMLButtonElement;
+  const errorBox = document.getElementById("error-box") as HTMLElement;
+  const errorMsg = document.getElementById("error-msg") as HTMLElement;
+  const loadingOverlay = document.getElementById("loading-overlay") as HTMLElement;
 
   amountInput.addEventListener("input", () => {
     amountDisplay.textContent = amountInput.value;
   });
 
-  document.querySelectorAll(".difficulty-option input[type=radio]").forEach((radio) => {
-    radio.addEventListener("change", () => {
-      const group = radio.closest(".difficulty-option").parentElement;
-      group.querySelectorAll(".difficulty-pill").forEach((pill) => {
-        pill.classList.remove("difficulty-pill--active");
+  document
+    .querySelectorAll<HTMLInputElement>(".difficulty-option input[type=radio]")
+    .forEach((radio) => {
+      radio.addEventListener("change", () => {
+        const group = radio.closest(".difficulty-option")?.parentElement;
+        group?.querySelectorAll(".difficulty-pill").forEach((pill) => {
+          pill.classList.remove("difficulty-pill--active");
+        });
+        radio
+          .closest(".difficulty-option")
+          ?.querySelector(".difficulty-pill")
+          ?.classList.add("difficulty-pill--active");
       });
-      radio.closest(".difficulty-option").querySelector(".difficulty-pill").classList.add("difficulty-pill--active");
     });
-  });
-
-  function decodeHtmlEntities(text) {
-    const ta = document.createElement("textarea");
-    ta.innerHTML = text;
-    return ta.value;
-  }
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -188,51 +190,33 @@ const base = import.meta.env.BASE_URL;
     startBtn.disabled = true;
 
     const formData = new FormData(form);
-    const amount = parseInt(formData.get("amount"));
-    const category = formData.get("category");
-    const difficulty = formData.get("difficulty");
-    const type = formData.get("type");
+    const amount = parseInt(String(formData.get("amount")), 10);
+    const categoryRaw = String(formData.get("category") ?? "");
+    const difficultyRaw = String(formData.get("difficulty") ?? "");
+    const typeRaw = String(formData.get("type") ?? "");
+
+    const config: QuizConfig = {
+      amount,
+      category: categoryRaw ? parseInt(categoryRaw, 10) : undefined,
+      difficulty: (difficultyRaw as QuizConfig["difficulty"]) || undefined,
+      type: (typeRaw as QuizConfig["type"]) || undefined,
+    };
 
     try {
-      const url = new URL("https://opentdb.com/api.php");
-      url.searchParams.append("amount", amount.toString());
-      if (category) url.searchParams.append("category", category);
-      if (difficulty) url.searchParams.append("difficulty", difficulty);
-      if (type) url.searchParams.append("type", type);
-
-      const res = await fetch(url.toString());
-      if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
-      const data = await res.json();
-
-      const codes = { NO_RESULTS: 1, INVALID_PARAMETER: 2, TOKEN_NOT_FOUND: 3, TOKEN_EMPTY: 4 };
-      if (data.response_code !== 0) {
-        const messages = {
-          [codes.NO_RESULTS]: "No results found. Try adjusting your search parameters.",
-          [codes.INVALID_PARAMETER]: "Invalid parameter. Check your quiz configuration.",
-          [codes.TOKEN_NOT_FOUND]: "Token not found. Please try again.",
-          [codes.TOKEN_EMPTY]: "All possible questions exhausted.",
-        };
-        throw new Error(messages[data.response_code] || "Unknown API error.");
-      }
-
-      const questions = data.results.map((q) => ({
-        ...q,
-        question: decodeHtmlEntities(q.question),
-        correct_answer: decodeHtmlEntities(q.correct_answer),
-        incorrect_answers: q.incorrect_answers.map(decodeHtmlEntities),
-      }));
-
-      const config = { amount, category: category ? parseInt(category) : undefined, difficulty: difficulty || undefined, type: type || undefined };
-
-      sessionStorage.removeItem("quizReviewData");
-      sessionStorage.setItem("triviaQuestions", JSON.stringify(questions));
-      sessionStorage.setItem("quizConfig", JSON.stringify(config));
-      window.location.href = base + "/quiz";
+      const questions = await TriviaAPI.fetchQuestions(config);
+      sessionStorage.removeItem(STORAGE_KEYS.QUIZ_REVIEW_DATA);
+      sessionStorage.setItem(
+        STORAGE_KEYS.TRIVIA_QUESTIONS,
+        JSON.stringify(questions)
+      );
+      sessionStorage.setItem(STORAGE_KEYS.QUIZ_CONFIG, JSON.stringify(config));
+      window.location.href = `${base}/quiz`;
     } catch (err) {
       loadingOverlay.style.display = "none";
       startBtn.disabled = false;
       errorBox.style.display = "block";
-      errorMsg.textContent = err instanceof Error ? err.message : "An unexpected error occurred.";
+      errorMsg.textContent =
+        err instanceof Error ? err.message : "An unexpected error occurred.";
     }
   });
 </script>

@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import type { TriviaQuestion, QuizState } from "../types";
 import { STORAGE_KEYS } from "../types";
+import { getDifficultyClass } from "../utils/styles";
+
+const BASE_URL = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 interface QuizReviewData {
   questions: TriviaQuestion[];
@@ -16,15 +19,19 @@ export default function QuizReview() {
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem(STORAGE_KEYS.QUIZ_REVIEW_DATA);
-      if (!raw) { setHasError(true); setIsLoading(false); return; }
+      if (!raw) {
+        setHasError(true);
+        return;
+      }
       const parsed = JSON.parse(raw);
       if (!parsed.questions || !parsed.quizState || parsed.questions.length === 0) {
-        setHasError(true); setIsLoading(false); return;
+        setHasError(true);
+        return;
       }
       setReviewData(parsed);
-      setIsLoading(false);
     } catch {
       setHasError(true);
+    } finally {
       setIsLoading(false);
     }
   }, []);
@@ -33,34 +40,36 @@ export default function QuizReview() {
     sessionStorage.removeItem(STORAGE_KEYS.TRIVIA_QUESTIONS);
     sessionStorage.removeItem(STORAGE_KEYS.QUIZ_CONFIG);
     sessionStorage.removeItem(STORAGE_KEYS.QUIZ_REVIEW_DATA);
-    window.location.href = import.meta.env.BASE_URL;
+    window.location.href = `${BASE_URL}/`;
   };
-
-  const getDifficultyClass = (difficulty: string) => {
-    if (difficulty === "easy") return "difficulty-easy";
-    if (difficulty === "hard") return "difficulty-hard";
-    return "difficulty-medium";
-  };
-
-  const spinStyle = { width: 44, height: 44, border: "3px solid var(--color-border)", borderTopColor: "var(--color-gold)", borderRadius: "50%", animation: "spin 0.8s linear infinite" };
 
   if (isLoading) {
     return (
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "40vh", gap: "1rem" }}>
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-        <div style={spinStyle} />
-        <p style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--color-text-dim)", letterSpacing: "0.1em" }}>LOADING REVIEW...</p>
+      <div className="flex flex-col items-center justify-center min-h-[40vh] gap-4">
+        <div className="spinner" />
+        <p className="font-mono text-xs text-[var(--color-text-dim)] tracking-[0.1em]">
+          LOADING REVIEW...
+        </p>
       </div>
     );
   }
 
   if (hasError || !reviewData) {
     return (
-      <div style={{ textAlign: "center", padding: "4rem 1rem" }}>
-        <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>⚠️</div>
-        <h3 style={{ fontFamily: "var(--font-display)", fontSize: "2rem", letterSpacing: "0.04em", marginBottom: "0.5rem" }}>NO QUIZ DATA</h3>
-        <p style={{ color: "var(--color-text-dim)", marginBottom: "2rem" }}>Complete a quiz first to see the review.</p>
-        <button onClick={redirectToHome} className="btn-primary">START NEW QUIZ</button>
+      <div className="text-center py-16 px-4">
+        <div className="text-5xl mb-4">⚠️</div>
+        <h3
+          className="text-3xl tracking-[0.04em] mb-2"
+          style={{ fontFamily: "var(--font-display)" }}
+        >
+          NO QUIZ DATA
+        </h3>
+        <p className="text-[var(--color-text-dim)] mb-8">
+          Complete a quiz first to see the review.
+        </p>
+        <button onClick={redirectToHome} className="btn-primary">
+          START NEW QUIZ
+        </button>
       </div>
     );
   }
@@ -68,27 +77,36 @@ export default function QuizReview() {
   const { questions, quizState, shuffledOptions } = reviewData;
 
   return (
-    <div style={{ maxWidth: 680, margin: "0 auto" }}>
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-
-      <div className="card" style={{ marginBottom: "1.5rem" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1.25rem" }}>
+    <div className="max-w-[680px] mx-auto">
+      <div className="card mb-6">
+        <div className="flex justify-between items-start mb-5">
           <div>
-            <p className="label" style={{ marginBottom: "0.4rem" }}>Review</p>
-            <h2 style={{ fontFamily: "var(--font-display)", fontSize: "2rem", letterSpacing: "0.04em", margin: 0 }}>QUIZ ANSWERS</h2>
+            <p className="label mb-1.5">Review</p>
+            <h2
+              className="text-3xl tracking-[0.04em] m-0"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              QUIZ ANSWERS
+            </h2>
           </div>
-          <div style={{ textAlign: "right" }}>
+          <div className="text-right">
             <p className="label">Final Score</p>
-            <p className="score-display" style={{ fontSize: "1.5rem", fontWeight: 700 }}>{quizState.score}/{quizState.userAnswers.length}</p>
+            <p className="score-display text-2xl font-bold">
+              {quizState.score}/{quizState.userAnswers.length}
+            </p>
           </div>
         </div>
-        <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" as const }}>
-          <a href={`${import.meta.env.BASE_URL}/quiz`} className="btn-secondary">← Back to Results</a>
-          <button onClick={redirectToHome} className="btn-primary">PLAY AGAIN</button>
+        <div className="flex gap-3 flex-wrap">
+          <a href={`${BASE_URL}/quiz`} className="btn-secondary">
+            ← Back to Results
+          </a>
+          <button onClick={redirectToHome} className="btn-primary">
+            PLAY AGAIN
+          </button>
         </div>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+      <div className="flex flex-col gap-4">
         {questions.map((question, index) => {
           const userAnswer = quizState.userAnswers[index];
           const isCorrect = userAnswer === question.correct_answer;
@@ -96,54 +114,78 @@ export default function QuizReview() {
 
           return (
             <div key={index} className="card">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1rem" }}>
-                <div style={{ flex: 1 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "0.4rem", flexWrap: "wrap" as const }}>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--color-text-dim)" }}>Q{index + 1}</span>
-                    <span className={getDifficultyClass(question.difficulty)} style={{ padding: "0.2rem 0.6rem", borderRadius: 999, fontFamily: "var(--font-mono)", fontSize: "0.6rem", letterSpacing: "0.1em", textTransform: "uppercase" as const }}>
+              <div className="flex justify-between items-start mb-4">
+                <div className="flex-1">
+                  <div className="flex items-center gap-3 mb-1.5 flex-wrap">
+                    <span className="font-mono text-xs text-[var(--color-text-dim)]">
+                      Q{index + 1}
+                    </span>
+                    <span
+                      className={`${getDifficultyClass(question.difficulty)} px-2.5 py-0.5 rounded-full font-mono text-[0.6rem] tracking-[0.1em] uppercase`}
+                    >
                       {question.difficulty}
                     </span>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.65rem", color: "var(--color-text-dim)" }}>{question.category}</span>
+                    <span className="font-mono text-[0.65rem] text-[var(--color-text-dim)]">
+                      {question.category}
+                    </span>
                   </div>
-                  <p style={{ fontWeight: 600, lineHeight: 1.5 }}>{question.question}</p>
+                  <p className="font-semibold leading-relaxed">
+                    {question.question}
+                  </p>
                 </div>
-                <div style={{ marginLeft: "1rem", flexShrink: 0 }}>
+                <div className="ml-4 shrink-0">
                   {isCorrect ? (
-                    <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, fontSize: "1.1rem", color: "var(--color-green)" }}>✓</span>
+                    <span className="font-mono font-bold text-lg text-[var(--color-green)]">
+                      ✓
+                    </span>
                   ) : (
-                    <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, fontSize: "1.1rem", color: "var(--color-red)" }}>✗</span>
+                    <span className="font-mono font-bold text-lg text-[var(--color-red)]">
+                      ✗
+                    </span>
                   )}
                 </div>
               </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+              <div className="flex flex-col gap-2">
                 {options.map((option) => {
                   const isCorrectOption = option === question.correct_answer;
                   const isUserWrongAnswer = option === userAnswer && !isCorrect;
 
-                  let style: React.CSSProperties = {
-                    padding: "0.75rem 1rem",
-                    borderRadius: 8,
-                    fontSize: "0.9rem",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    border: "1px solid var(--color-border)",
-                    background: "transparent",
-                    color: "var(--color-text-dim)",
-                  };
-
-                  if (isCorrectOption) {
-                    style = { ...style, background: "var(--color-green-dim)", border: "1px solid var(--color-green)", color: "var(--color-green)" };
-                  } else if (isUserWrongAnswer) {
-                    style = { ...style, background: "var(--color-red-dim)", border: "1px solid var(--color-red)", color: "var(--color-red)" };
-                  }
-
                   return (
-                    <div key={option} style={style}>
+                    <div
+                      key={option}
+                      className="py-3 px-4 rounded-lg text-sm flex justify-between items-center border"
+                      style={
+                        isCorrectOption
+                          ? {
+                              background: "var(--color-green-dim)",
+                              borderColor: "var(--color-green)",
+                              color: "var(--color-green)",
+                            }
+                          : isUserWrongAnswer
+                            ? {
+                                background: "var(--color-red-dim)",
+                                borderColor: "var(--color-red)",
+                                color: "var(--color-red)",
+                              }
+                            : {
+                                background: "transparent",
+                                borderColor: "var(--color-border)",
+                                color: "var(--color-text-dim)",
+                              }
+                      }
+                    >
                       <span>{option}</span>
-                      {isCorrectOption && <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.65rem", letterSpacing: "0.08em" }}>CORRECT</span>}
-                      {isUserWrongAnswer && <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.65rem", letterSpacing: "0.08em" }}>YOUR ANSWER</span>}
+                      {isCorrectOption && (
+                        <span className="font-mono text-[0.65rem] tracking-[0.08em]">
+                          CORRECT
+                        </span>
+                      )}
+                      {isUserWrongAnswer && (
+                        <span className="font-mono text-[0.65rem] tracking-[0.08em]">
+                          YOUR ANSWER
+                        </span>
+                      )}
                     </div>
                   );
                 })}
@@ -153,8 +195,10 @@ export default function QuizReview() {
         })}
       </div>
 
-      <div className="card" style={{ marginTop: "1.5rem", textAlign: "center" }}>
-        <button onClick={redirectToHome} className="btn-primary">START NEW QUIZ</button>
+      <div className="card mt-6 text-center">
+        <button onClick={redirectToHome} className="btn-primary">
+          START NEW QUIZ
+        </button>
       </div>
     </div>
   );
