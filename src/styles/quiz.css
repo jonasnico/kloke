@@ -203,6 +203,7 @@
   }
 
 .amount-badge {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -211,6 +212,39 @@
     border-radius: 50%;
     border: 2px solid var(--color-gold);
     background: var(--color-gold-dim);
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1.5px solid var(--color-gold);
+      opacity: 0;
+      transform: scale(0.95);
+      pointer-events: none;
+      transition: transform 240ms var(--ease-out), opacity 240ms var(--ease-out);
+    }
+
+    &[data-realm="true"]::after {
+      opacity: 0.6;
+      transform: scale(1.2);
+    }
+  }
+
+  .results-crest {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-gold);
+    margin-inline: auto;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out);
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(6px) scale(0.94);
+    }
   }
 
   .amount-value {

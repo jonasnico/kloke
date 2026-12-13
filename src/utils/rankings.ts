@@ -98,8 +98,8 @@ export const calculateBestStreak = (
 };
 
 export const getPerformanceTier = (percentage: number): string => {
-  if (percentage === 100) return "CLEAN SWEEP";
-  if (percentage >= 80) return "SHARP";
-  if (percentage >= 60) return "SOLID ROUND";
-  return "TOUGH ROUND";
+  if (percentage === 100) return "WISER THAN LOKE";
+  if (percentage >= 80) return "SHARP WIT";
+  if (percentage >= 60) return "CLEVER ENOUGH";
+  return "OUTTRICKED";
 };

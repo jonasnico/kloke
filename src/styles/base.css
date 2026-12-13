@@ -37,22 +37,23 @@
   :root {
     color-scheme: light dark;
 
-    --color-bg: light-dark(#f7f4ee, #070711);
-    --color-surface: light-dark(#ffffff, #0f0f1e);
-    --color-surface-2: light-dark(#ede9e0, #16162b);
-    --color-border: light-dark(#d5cfc3, #2a2a48);
-    --color-gold: light-dark(#b97208, #f5a623);
-    --color-gold-hover: light-dark(#d0820b, #ffbe45);
-    --color-green: light-dark(#007a44, #00cf72);
-    --color-red: light-dark(#c41830, #ff2d55);
-    --color-text: light-dark(#1a1610, #eeeeff);
-    --color-text-dim: light-dark(#62594b, #8585ad);
-    --color-dot: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.04));
-    --color-overlay: light-dark(rgba(247, 244, 238, 0.88), rgba(7, 7, 17, 0.88));
-    --color-header-bg: light-dark(rgba(247, 244, 238, 0.78), rgba(7, 7, 17, 0.78));
+    --color-bg: light-dark(#f5f2eb, #091110);
+    --color-surface: light-dark(#ffffff, #0f1c19);
+    --color-surface-2: light-dark(#eae5da, #152622);
+    --color-border: light-dark(#cbc3b2, #253d37);
+    --color-gold: light-dark(#9e5c04, #f2a829);
+    --color-gold-hover: light-dark(#b56b06, #ffbd4a);
+    --color-on-gold: light-dark(#ffffff, #091110);
+    --color-green: light-dark(#0a7545, #22c97a);
+    --color-red: light-dark(#bf1d34, #f43f5e);
+    --color-text: light-dark(#151d1a, #ecf3ef);
+    --color-text-dim: light-dark(#525e59, #88a097);
+    --color-dot: light-dark(rgba(15, 28, 25, 0.06), rgba(242, 168, 41, 0.055));
+    --color-overlay: light-dark(rgba(245, 242, 235, 0.9), rgba(9, 17, 16, 0.9));
+    --color-header-bg: light-dark(rgba(245, 242, 235, 0.82), rgba(9, 17, 16, 0.82));
 
     --color-gold-dim: color-mix(in oklab, var(--color-gold) 12%, transparent);
-    --color-gold-glow: color-mix(in oklab, var(--color-gold) 32%, transparent);
+    --color-gold-glow: color-mix(in oklab, var(--color-gold) 28%, transparent);
     --color-green-dim: color-mix(in oklab, var(--color-green) 14%, transparent);
     --color-red-dim: color-mix(in oklab, var(--color-red) 14%, transparent);
 

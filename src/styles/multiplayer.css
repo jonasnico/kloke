@@ -165,7 +165,7 @@
     &[data-leader="true"] {
       background: var(--color-gold);
       border-color: var(--color-gold);
-      color: #000;
+      color: var(--color-on-gold);
     }
   }
 

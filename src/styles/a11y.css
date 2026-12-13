@@ -51,6 +51,18 @@
       transition-duration: 0.01ms !important;
     }
 
+    .brand-wordmark > span {
+      transition-property: opacity;
+      transition-duration: 160ms !important;
+      transform: none !important;
+    }
+
+    .results-crest {
+      transition-property: opacity;
+      transition-duration: 180ms !important;
+      transform: none !important;
+    }
+
     .podium-slot {
       opacity: 1;
       transform: none;

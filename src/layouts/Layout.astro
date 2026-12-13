@@ -28,12 +28,12 @@ const isSolo = !isMultiplayer;
     <meta
       name="theme-color"
       media="(prefers-color-scheme: light)"
-      content="#f7f4ee"
+      content="#f5f2eb"
     />
     <meta
       name="theme-color"
       media="(prefers-color-scheme: dark)"
-      content="#070711"
+      content="#091110"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -81,7 +81,10 @@ const isSolo = !isMultiplayer;
                 d="M12 8.5 15.2 14.8 12 21 8.8 14.8 12 8.5Z"
               />
             </svg>
-            KLOKE
+            <span class="brand-wordmark">
+              <span class="brand-latin">KLOKE</span>
+              <span class="brand-runes" aria-hidden="true">ᚲᛚᛟᚲᛖ</span>
+            </span>
           </a>
           <nav class="site-nav" aria-label="Primary">
             <a
@@ -184,7 +187,7 @@ const isSolo = !isMultiplayer;
       document
         .querySelectorAll('meta[name="theme-color"]')
         .forEach((meta) => {
-          meta.setAttribute("content", isLight ? "#f7f4ee" : "#070711");
+          meta.setAttribute("content", isLight ? "#f5f2eb" : "#091110");
         });
     };
 

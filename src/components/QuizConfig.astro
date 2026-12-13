@@ -8,18 +8,25 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 <div id="quiz-config-root" data-base={base} class="page-wide">
   <div class="card card--padded">
-    <div class="section-header stack stack--xs">
+    <div class="section-header">
       <h1 class="display-title">SOLO QUIZ</h1>
-      <p class="muted">Know it, or guess well.</p>
     </div>
 
-    <div class="rune-divider" aria-hidden="true"><span></span></div>
+    <div class="rune-divider">
+      <button
+        type="button"
+        id="rune-gem"
+        class="rune-gem"
+        aria-label="Toggle runic brand mark"
+        aria-pressed="false"
+      ></button>
+    </div>
 
     <form id="quiz-form" class="config-form stack stack--xl">
       <div class="stack stack--sm">
         <p class="label">Number of Questions</p>
         <div class="stack stack--xs stack--center text-center">
-          <div class="amount-badge">
+          <div id="amount-badge" class="amount-badge">
             <span id="amount-display" class="amount-value">{DEFAULT_QUESTIONS}</span>
           </div>
           <p class="mono-meta">QUESTIONS</p>
@@ -119,15 +126,42 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   const base = root.dataset.base ?? "";
   const amountInput = document.getElementById("amount") as HTMLInputElement;
   const amountDisplay = document.getElementById("amount-display") as HTMLElement;
+  const amountBadge = document.getElementById("amount-badge") as HTMLElement;
+  const runeGem = document.getElementById("rune-gem") as HTMLButtonElement | null;
   const form = document.getElementById("quiz-form") as HTMLFormElement;
   const startBtn = document.getElementById("start-btn") as HTMLButtonElement;
   const errorBox = document.getElementById("error-box") as HTMLElement;
   const errorMsg = document.getElementById("error-msg") as HTMLElement;
   const loadingOverlay = document.getElementById("loading-overlay") as HTMLElement;
 
+  let haloTimer: ReturnType<typeof setTimeout> | undefined;
+
   amountInput.addEventListener("input", () => {
+    const val = parseInt(amountInput.value, 10);
     amountDisplay.textContent = amountInput.value;
+    if (val === 9 || val === 50) {
+      amountBadge.dataset.realm = "true";
+      clearTimeout(haloTimer);
+      haloTimer = setTimeout(() => {
+        delete amountBadge.dataset.realm;
+      }, 260);
+    } else {
+      delete amountBadge.dataset.realm;
+    }
   });
+
+  if (runeGem) {
+    runeGem.addEventListener("click", () => {
+      const active = document.documentElement.dataset.runic === "true";
+      if (active) {
+        delete document.documentElement.dataset.runic;
+        runeGem.setAttribute("aria-pressed", "false");
+      } else {
+        document.documentElement.dataset.runic = "true";
+        runeGem.setAttribute("aria-pressed", "true");
+      }
+    });
+  }
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
