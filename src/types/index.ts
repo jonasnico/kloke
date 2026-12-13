@@ -4,15 +4,24 @@ export interface Player {
   score: number;
   answeredCurrentQuestion: boolean;
   isHost: boolean;
+  connected: boolean;
 }
 
 export type RoomPhase = "lobby" | "question" | "answer_revealed" | "ended";
 
+export interface MultiplayerQuestion {
+  category: string;
+  type: "multiple" | "boolean";
+  difficulty: "easy" | "medium" | "hard";
+  question: string;
+}
+
 export interface MultiplayerGameState {
   phase: RoomPhase;
   currentQuestionIndex: number;
-  questions: TriviaQuestion[];
+  questions: MultiplayerQuestion[];
   shuffledOptions: string[][];
+  correctAnswer: string | null;
   players: Player[];
   timeLeft: number;
   answers: Record<string, string>;
@@ -26,6 +35,7 @@ export type ServerMessage =
 
 export type ClientMessage =
   | { type: "join"; name: string }
+  | { type: "leave" }
   | { type: "start"; questions: TriviaQuestion[]; shuffledOptions: string[][] }
   | { type: "answer"; answer: string }
   | { type: "next_question" }
@@ -106,4 +116,5 @@ export const STORAGE_KEYS = {
   TRIVIA_QUESTIONS: "triviaQuestions",
   QUIZ_CONFIG: "quizConfig",
   QUIZ_REVIEW_DATA: "quizReviewData",
+  MULTIPLAYER_PLAYER_ID: "multiplayerPlayerId",
 } as const;

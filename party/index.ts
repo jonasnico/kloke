@@ -1,120 +1,237 @@
-import type * as Party from "partykit/server";
+import { routePartykitRequest, Server } from "partyserver";
+import type { Connection, WSMessage } from "partyserver";
 import type {
-  TriviaQuestion,
   Player,
   MultiplayerGameState,
   ClientMessage,
+  ServerMessage,
 } from "../src/types";
 
 const QUESTION_TIME = 20;
+const DISCONNECT_GRACE_MS = 30_000;
 
-function generateRoomId(): string {
-  return Math.random().toString(36).substring(2, 8).toUpperCase();
+interface Env {
+  Main: DurableObjectNamespace<QuizzerServer>;
 }
 
-function shuffleArray<T>(array: T[]): T[] {
-  const shuffled = [...array];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
-}
+const createInitialState = (roomId: string): MultiplayerGameState => ({
+  phase: "lobby",
+  currentQuestionIndex: 0,
+  questions: [],
+  shuffledOptions: [],
+  correctAnswer: null,
+  players: [],
+  timeLeft: QUESTION_TIME,
+  answers: {},
+  hostId: "",
+  roomId,
+});
 
-export default class QuizzerServer implements Party.Server {
-  private state: MultiplayerGameState;
-  private timer: ReturnType<typeof setInterval> | null = null;
+export class QuizzerServer extends Server<Env> {
+  private state: MultiplayerGameState = createInitialState("");
+  private correctAnswers: string[] = [];
+  private questionTimer: ReturnType<typeof setInterval> | null = null;
+  private disconnectTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
-  constructor(readonly room: Party.Room) {
-    this.state = {
-      phase: "lobby",
-      currentQuestionIndex: 0,
-      questions: [],
-      shuffledOptions: [],
-      players: [],
-      timeLeft: QUESTION_TIME,
-      answers: {},
-      hostId: "",
-      roomId: room.id,
-    };
+  onStart() {
+    this.state.roomId = this.name;
   }
 
-  private broadcast() {
-    this.room.broadcast(JSON.stringify({ type: "state", state: this.state }));
+  private broadcastState() {
+    const payload: ServerMessage = { type: "state", state: this.state };
+    this.broadcast(JSON.stringify(payload));
+  }
+
+  private sendError(connection: Connection, message: string) {
+    const payload: ServerMessage = { type: "error", message };
+    connection.send(JSON.stringify(payload));
+  }
+
+  private clearQuestionTimer() {
+    if (this.questionTimer) {
+      clearInterval(this.questionTimer);
+      this.questionTimer = null;
+    }
+  }
+
+  private clearDisconnectTimer(playerId: string) {
+    const timer = this.disconnectTimers.get(playerId);
+    if (timer) {
+      clearTimeout(timer);
+      this.disconnectTimers.delete(playerId);
+    }
   }
 
   private startQuestionTimer() {
-    this.clearTimer();
+    this.clearQuestionTimer();
     this.state.timeLeft = QUESTION_TIME;
-    this.timer = setInterval(() => {
+    this.questionTimer = setInterval(() => {
       this.state.timeLeft -= 1;
       if (this.state.timeLeft <= 0) {
-        this.clearTimer();
+        this.clearQuestionTimer();
         this.revealAnswer();
       } else {
-        this.broadcast();
+        this.broadcastState();
       }
     }, 1000);
   }
 
-  private clearTimer() {
-    if (this.timer) {
-      clearInterval(this.timer);
-      this.timer = null;
-    }
-  }
-
   private revealAnswer() {
+    const correctAnswer = this.correctAnswers[this.state.currentQuestionIndex];
+    if (!correctAnswer) return;
+
     this.state.phase = "answer_revealed";
-    const question = this.state.questions[this.state.currentQuestionIndex];
-    this.state.players = this.state.players.map((player) => {
-      const answer = this.state.answers[player.id];
-      const isCorrect = answer === question.correct_answer;
-      return {
-        ...player,
-        score: player.score + (isCorrect ? 1 : 0),
-      };
-    });
-    this.broadcast();
+    this.state.correctAnswer = correctAnswer;
+    this.state.players = this.state.players.map((player) => ({
+      ...player,
+      score:
+        player.score + (this.state.answers[player.id] === correctAnswer ? 1 : 0),
+    }));
+    this.broadcastState();
   }
 
-  onConnect(conn: Party.Connection) {
-    conn.send(JSON.stringify({ type: "state", state: this.state }));
-  }
-
-  onClose(conn: Party.Connection) {
-    this.state.players = this.state.players.filter((p) => p.id !== conn.id);
-    if (this.state.hostId === conn.id && this.state.players.length > 0) {
-      this.state.hostId = this.state.players[0].id;
-      this.state.players[0].isHost = true;
+  private checkAllAnswered() {
+    if (this.state.phase !== "question") return;
+    const activePlayers = this.state.players.filter((p) => p.connected);
+    if (
+      activePlayers.length > 0 &&
+      activePlayers.every((p) => p.answeredCurrentQuestion)
+    ) {
+      this.clearQuestionTimer();
+      this.revealAnswer();
     }
-    this.broadcast();
   }
 
-  onMessage(message: string, sender: Party.Connection) {
-    const msg = JSON.parse(message) as ClientMessage;
+  private removePlayer(playerId: string) {
+    this.clearDisconnectTimer(playerId);
+    this.state.players = this.state.players.filter((p) => p.id !== playerId);
+
+    if (this.state.players.length === 0) {
+      this.clearQuestionTimer();
+      this.correctAnswers = [];
+      this.state = createInitialState(this.name);
+      return;
+    }
+
+    if (this.state.hostId === playerId) {
+      const nextHost =
+        this.state.players.find((p) => p.connected) ?? this.state.players[0];
+      this.state.hostId = nextHost.id;
+      this.state.players = this.state.players.map((p) => ({
+        ...p,
+        isHost: p.id === nextHost.id,
+      }));
+    }
+
+    this.checkAllAnswered();
+    this.broadcastState();
+  }
+
+  onConnect(connection: Connection) {
+    this.state.roomId = this.name;
+    this.clearDisconnectTimer(connection.id);
+
+    const existing = this.state.players.find((p) => p.id === connection.id);
+    if (existing) {
+      this.state.players = this.state.players.map((p) =>
+        p.id === connection.id ? { ...p, connected: true } : p
+      );
+      this.broadcastState();
+      return;
+    }
+
+    const payload: ServerMessage = { type: "state", state: this.state };
+    connection.send(JSON.stringify(payload));
+  }
+
+  onClose(connection: Connection) {
+    const player = this.state.players.find((p) => p.id === connection.id);
+    if (!player) return;
+
+    this.state.players = this.state.players.map((p) =>
+      p.id === connection.id ? { ...p, connected: false } : p
+    );
+    this.broadcastState();
+
+    this.clearDisconnectTimer(connection.id);
+    const timer = setTimeout(() => {
+      this.removePlayer(connection.id);
+    }, DISCONNECT_GRACE_MS);
+    this.disconnectTimers.set(connection.id, timer);
+  }
+
+  onMessage(sender: Connection, message: WSMessage) {
+    if (typeof message !== "string") return;
+
+    let msg: ClientMessage;
+    try {
+      msg = JSON.parse(message) as ClientMessage;
+    } catch {
+      this.sendError(sender, "Invalid message format.");
+      return;
+    }
 
     if (msg.type === "join") {
+      const name = msg.name?.trim();
+      if (!name) {
+        this.sendError(sender, "Name is required.");
+        return;
+      }
+
+      this.clearDisconnectTimer(sender.id);
+      const existing = this.state.players.find((p) => p.id === sender.id);
+
+      if (existing) {
+        this.state.players = this.state.players.map((p) =>
+          p.id === sender.id ? { ...p, name, connected: true } : p
+        );
+        this.broadcastState();
+        return;
+      }
+
       const isFirst = this.state.players.length === 0;
       if (isFirst) this.state.hostId = sender.id;
+
       const player: Player = {
         id: sender.id,
-        name: msg.name,
+        name,
         score: 0,
         answeredCurrentQuestion: false,
         isHost: isFirst,
+        connected: true,
       };
-      this.state.players = [
-        ...this.state.players.filter((p) => p.id !== sender.id),
-        player,
-      ];
-      this.broadcast();
+      this.state.players = [...this.state.players, player];
+      this.broadcastState();
+      return;
+    }
+
+    if (msg.type === "leave") {
+      this.removePlayer(sender.id);
       return;
     }
 
     if (msg.type === "start" && sender.id === this.state.hostId) {
-      this.state.questions = msg.questions;
+      if (
+        !Array.isArray(msg.questions) ||
+        msg.questions.length === 0 ||
+        !Array.isArray(msg.shuffledOptions) ||
+        msg.shuffledOptions.length !== msg.questions.length
+      ) {
+        this.sendError(sender, "Invalid questions payload.");
+        return;
+      }
+
+      this.correctAnswers = msg.questions.map((q) => q.correct_answer);
+      this.state.questions = msg.questions.map(
+        ({ category, type, difficulty, question }) => ({
+          category,
+          type,
+          difficulty,
+          question,
+        })
+      );
       this.state.shuffledOptions = msg.shuffledOptions;
+      this.state.correctAnswer = null;
       this.state.currentQuestionIndex = 0;
       this.state.phase = "question";
       this.state.answers = {};
@@ -123,7 +240,7 @@ export default class QuizzerServer implements Party.Server {
         score: 0,
         answeredCurrentQuestion: false,
       }));
-      this.broadcast();
+      this.broadcastState();
       this.startQuestionTimer();
       return;
     }
@@ -137,25 +254,21 @@ export default class QuizzerServer implements Party.Server {
         p.id === sender.id ? { ...p, answeredCurrentQuestion: true } : p
       );
 
-      const allAnswered = this.state.players.every(
-        (p) => p.answeredCurrentQuestion
-      );
-      if (allAnswered) {
-        this.clearTimer();
-        this.revealAnswer();
-        return;
+      this.checkAllAnswered();
+      if (this.state.phase === "question") {
+        this.broadcastState();
       }
-
-      this.broadcast();
       return;
     }
 
     if (msg.type === "play_again" && sender.id === this.state.hostId) {
-      this.clearTimer();
+      this.clearQuestionTimer();
+      this.correctAnswers = [];
       this.state.phase = "lobby";
       this.state.currentQuestionIndex = 0;
       this.state.questions = [];
       this.state.shuffledOptions = [];
+      this.state.correctAnswer = null;
       this.state.answers = {};
       this.state.timeLeft = QUESTION_TIME;
       this.state.players = this.state.players.map((p) => ({
@@ -163,7 +276,7 @@ export default class QuizzerServer implements Party.Server {
         score: 0,
         answeredCurrentQuestion: false,
       }));
-      this.broadcast();
+      this.broadcastState();
       return;
     }
 
@@ -172,22 +285,31 @@ export default class QuizzerServer implements Party.Server {
         this.state.currentQuestionIndex >= this.state.questions.length - 1;
 
       if (isLast) {
-        this.clearTimer();
+        this.clearQuestionTimer();
         this.state.phase = "ended";
-        this.broadcast();
+        this.broadcastState();
         return;
       }
 
       this.state.currentQuestionIndex += 1;
       this.state.phase = "question";
+      this.state.correctAnswer = null;
       this.state.answers = {};
       this.state.players = this.state.players.map((p) => ({
         ...p,
         answeredCurrentQuestion: false,
       }));
-      this.broadcast();
+      this.broadcastState();
       this.startQuestionTimer();
-      return;
     }
   }
 }
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    return (
+      (await routePartykitRequest(request, env)) ||
+      new Response("Not Found", { status: 404 })
+    );
+  },
+} satisfies ExportedHandler<Env>;

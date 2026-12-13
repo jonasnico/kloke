@@ -1,12 +1,12 @@
 # Copilot Instructions for Quizzer
 
-This is an Astro trivia quiz application with React components and real-time multiplayer support via PartyKit. It uses the Open Trivia Database API (https://opentdb.com/) for questions.
+This is an Astro trivia quiz application with React components and real-time multiplayer support via Cloudflare PartyServer. It uses the Open Trivia Database API (https://opentdb.com/) for questions.
 
 ## Project Structure and Guidelines
 
 - **Framework**: Astro (static output, deployed to GitHub Pages)
 - **Frontend interactivity**: React with TypeScript — used only where truly needed
-- **Multiplayer**: PartyKit (WebSocket server at `party/index.ts`, client via `partysocket`)
+- **Multiplayer**: PartyServer on Cloudflare Workers + Durable Objects (`party/index.ts`, client via `partysocket`)
 - **Styling**: Tailwind CSS + CSS custom properties (design system in `src/styles/global.css`)
 - **Package manager**: pnpm
 - **API**: Open Trivia Database (https://opentdb.com/)
@@ -42,10 +42,10 @@ Use the defined CSS classes (`.card`, `.btn-primary`, `.btn-secondary`, `.answer
 
 ## Multiplayer Architecture
 
-- `party/index.ts` — PartyKit server. Manages room state, players, quiz phases (`lobby | question | answer_revealed | ended`), timers. Do not add browser APIs here.
-- `src/components/MultiplayerApp.tsx` — React client. Uses `partysocket` (WebSocket wrapper). Handles all multiplayer phases in one component.
+- `party/index.ts` — PartyServer Worker (`QuizzerServer extends Server`). Manages room state, players, 30s disconnect grace period, quiz phases (`lobby | question | answer_revealed | ended`), timers. Do not add browser APIs here.
+- `src/components/MultiplayerApp.tsx` — React client using `partysocket`, delegating phases to `MultiplayerLobby.tsx`, `MultiplayerGame.tsx`, and `MultiplayerResults.tsx`.
 - `src/types/index.ts` — Shared types used by both client and server (`MultiplayerGameState`, `Player`, `ServerMessage`, `ClientMessage`, etc.)
-- Environment: `PUBLIC_PARTYKIT_HOST` — set to `localhost:1999` for dev, `quizzer.USERNAME.partykit.dev` for production
+- Environment: `PUBLIC_PARTYKIT_HOST` — defaults to `localhost:1999` in dev, set to `quizzer.SUBDOMAIN.workers.dev` for production
 
 ## Key Features
 
@@ -88,11 +88,11 @@ HTML entities in questions/answers must be decoded (done in `TriviaAPI.fetchQues
 
 ```bash
 pnpm dev              # Astro frontend (port 4321)
-pnpm partykit dev     # PartyKit server (port 1999) — needed for multiplayer
+pnpm party:dev        # PartyServer via Wrangler (port 1999) — needed for multiplayer
 ```
 
 ## Deployment
 
 - **Frontend**: GitHub Pages via GitHub Actions (`.github/workflows/deploy.yml`)
-- **Multiplayer server**: `pnpx partykit deploy` → `quizzer.USERNAME.partykit.dev`
+- **Multiplayer server**: `pnpm party:deploy` → `quizzer.SUBDOMAIN.workers.dev`
 - Set `PUBLIC_PARTYKIT_HOST` as a GitHub Actions **variable** (not secret) for production builds

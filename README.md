@@ -1,6 +1,6 @@
 # ⚡ Quizzer
 
-A multiplayer trivia quiz app built with Astro, React, and PartyKit. Solo and real-time multiplayer modes, powered by the Open Trivia Database.
+A multiplayer trivia quiz app built with Astro, React, and Cloudflare PartyServer. Solo and real-time multiplayer modes, powered by the Open Trivia Database.
 
 **Live site**: [jonasnico.github.io/quizzer](https://jonasnico.github.io/quizzer)
 
@@ -12,10 +12,10 @@ A multiplayer trivia quiz app built with Astro, React, and PartyKit. Solo and re
 |---|---|
 | Frontend | Astro + React (TypeScript) |
 | Styling | Tailwind CSS + CSS custom properties |
-| Multiplayer | [PartyKit](https://www.partykit.io/) (real-time WebSockets) |
+| Multiplayer | [PartyServer](https://github.com/cloudflare/partykit/tree/main/packages/partyserver) + `partysocket` (WebSockets on Cloudflare Durable Objects) |
 | Questions API | [Open Trivia Database](https://opentdb.com/) |
 | Frontend hosting | GitHub Pages (static) |
-| Multiplayer server | partykit.dev (Cloudflare Workers) |
+| Multiplayer server | Cloudflare Workers + Durable Objects (`wrangler`) |
 
 ---
 
@@ -23,9 +23,9 @@ A multiplayer trivia quiz app built with Astro, React, and PartyKit. Solo and re
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22+
 - pnpm (`npm install -g pnpm`)
-- A free [PartyKit account](https://www.partykit.io/) (for multiplayer)
+- A free [Cloudflare account](https://dash.cloudflare.com/) (for deploying multiplayer)
 
 ### Installation
 
@@ -37,10 +37,9 @@ pnpm install
 
 ### Environment
 
-Create a `.env` file (already included, do not commit secrets):
+In local development, the multiplayer client automatically defaults to `localhost:1999`. You can optionally override it in `.env`:
 
 ```bash
-# Local PartyKit dev server (default)
 PUBLIC_PARTYKIT_HOST=localhost:1999
 ```
 
@@ -54,14 +53,14 @@ Multiplayer requires **two** terminals running simultaneously.
 
 ```bash
 pnpm dev
-# → http://localhost:4321
+# → http://localhost:4321/quizzer
 ```
 
-**Terminal 2 — PartyKit server:**
+**Terminal 2 — PartyServer (Wrangler):**
 
 ```bash
-pnpm partykit dev
-# → ws://localhost:1999
+pnpm party:dev
+# → http://localhost:1999
 ```
 
 Solo quiz works with only Terminal 1. Terminal 2 is needed for the `/multiplayer` route.
@@ -70,42 +69,36 @@ Solo quiz works with only Terminal 1. Terminal 2 is needed for the `/multiplayer
 
 ## Deploying to Production
 
+### Multiplayer Server — Cloudflare Workers
+
+Deploy the multiplayer server to your Cloudflare account:
+
+```bash
+# Log in once
+pnpm exec wrangler login
+
+# Deploy (uses wrangler.jsonc)
+pnpm party:deploy
+```
+
+After deploying, Wrangler will output your Worker URL:
+
+```
+https://quizzer.YOUR-SUBDOMAIN.workers.dev
+```
+
 ### Frontend — GitHub Pages
 
 The frontend deploys automatically on every push to `main` via GitHub Actions.
 
-You **must** set the `PUBLIC_PARTYKIT_HOST` variable in your GitHub repo so the production build knows where the PartyKit server lives:
+Set the `PUBLIC_PARTYKIT_HOST` variable in your GitHub repo so the production build knows where your Cloudflare Worker lives:
 
 1. Go to your repo → **Settings → Variables and secrets → Actions**
-2. Under **Variables** (not secrets), add:
+2. Under **Variables** (not secrets), set:
    - Name: `PUBLIC_PARTYKIT_HOST`
-   - Value: `quizzer.YOUR-PARTYKIT-USERNAME.partykit.dev`
+   - Value: `quizzer.YOUR-SUBDOMAIN.workers.dev` (host only, without `https://`)
 
-> **Yes — the frontend stays on GitHub Pages.** PartyKit is a separate service and only handles WebSocket connections. The static Astro build on GitHub Pages points to it via the env variable.
-
-### PartyKit Server — partykit.dev
-
-Deploy the multiplayer server:
-
-```bash
-# Log in once
-pnpx partykit login
-
-# Deploy (uses partykit.json for config)
-pnpx partykit deploy
-```
-
-After deploying, PartyKit will output your server URL:
-
-```
-https://quizzer.YOUR-USERNAME.partykit.dev
-```
-
-Set this as `PUBLIC_PARTYKIT_HOST` in both:
-- Your `.env` (strip `https://`, keep only the host): `quizzer.YOUR-USERNAME.partykit.dev`
-- GitHub repo → Settings → Variables → `PUBLIC_PARTYKIT_HOST`
-
-Then push to `main` — the GitHub Action will rebuild the frontend with the production host baked in.
+Then push to `main` — GitHub Actions will rebuild the frontend with the production host baked in.
 
 ---
 
@@ -114,27 +107,29 @@ Then push to `main` — the GitHub Action will rebuild the frontend with the pro
 ```
 quizzer/
 ├── party/
-│   └── index.ts          # PartyKit server (multiplayer game logic)
+│   └── index.ts          # PartyServer Worker (multiplayer game logic)
 ├── src/
 │   ├── components/
-│   │   ├── QuizConfig.astro      # Solo quiz config (Astro + vanilla JS)
-│   │   ├── QuizGame.tsx          # Solo quiz gameplay (React)
-│   │   ├── QuizReview.tsx        # Solo answer review (React)
-│   │   └── MultiplayerApp.tsx    # Full multiplayer UI (React + PartySocket)
+│   │   ├── QuizConfig.astro       # Solo quiz config (Astro)
+│   │   ├── QuizGame.tsx           # Solo quiz gameplay (React)
+│   │   ├── QuizReview.tsx         # Solo answer review (React)
+│   │   ├── MultiplayerApp.tsx     # Multiplayer connection + routing (React)
+│   │   ├── MultiplayerLobby.tsx   # Multiplayer lobby + settings (React)
+│   │   ├── MultiplayerGame.tsx    # Multiplayer gameplay + timer (React)
+│   │   └── MultiplayerResults.tsx # Multiplayer final standings (React)
 │   ├── layouts/
-│   │   └── Layout.astro          # Global page shell + nav
+│   │   └── Layout.astro           # Global page shell + nav
 │   ├── pages/
-│   │   ├── index.astro           # Home / solo quiz config
-│   │   ├── quiz.astro            # Solo quiz gameplay
-│   │   ├── review.astro          # Solo answer review
-│   │   └── multiplayer.astro     # Multiplayer lobby + game
+│   │   ├── index.astro            # Home / solo quiz config
+│   │   ├── quiz.astro             # Solo quiz gameplay
+│   │   ├── review.astro           # Solo answer review
+│   │   └── multiplayer.astro      # Multiplayer lobby + game
 │   ├── types/
-│   │   └── index.ts              # Shared types (solo + multiplayer)
+│   │   └── index.ts               # Shared types (solo + multiplayer)
 │   └── utils/
-│       ├── api.ts                # OpenTDB API client
-│       └── styles.ts             # Answer button style constants
-├── partykit.json                 # PartyKit config (name + entry point)
-├── .env                          # LOCAL env vars (do not commit secrets)
+│       ├── api.ts                 # OpenTDB API client
+│       └── styles.ts              # Shared UI style helpers
+├── wrangler.jsonc                 # Cloudflare Worker + Durable Object config
 └── astro.config.mjs
 ```
 
@@ -147,9 +142,9 @@ quizzer/
 3. Host configures the quiz (questions, category, difficulty, type) and starts the game
 4. All players see the **same question simultaneously** with a **20-second countdown**
 5. Answering early locks in your answer; timer expiry reveals the answer for everyone
-6. After each question: correct answer revealed + live leaderboard shown
-7. Host advances to the next question
-8. Final podium after all questions
+6. Brief disconnects (e.g. switching tabs) keep your spot and score for 30 seconds and auto-reconnect
+7. After each question: correct answer revealed + live leaderboard shown
+8. Host advances to the next question; final podium after all questions
 
 ---
 
@@ -159,7 +154,7 @@ quizzer/
 pnpm dev              # Start Astro dev server
 pnpm build            # Production build
 pnpm preview          # Preview the build locally
-pnpm partykit dev     # Start PartyKit WebSocket server (dev)
-pnpx partykit deploy  # Deploy PartyKit server to partykit.dev
+pnpm party:dev        # Start local PartyServer via Wrangler (port 1999)
+pnpm party:deploy     # Deploy PartyServer to Cloudflare Workers
 ```
 

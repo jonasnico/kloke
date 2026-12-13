@@ -1,0 +1,23 @@
+{
+  "name": "quizzer",
+  "main": "party/index.ts",
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "dev": {
+    "port": 1999
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "Main",
+        "class_name": "QuizzerServer"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["QuizzerServer"]
+    }
+  ]
+}
