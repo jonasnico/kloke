@@ -1,0 +1,10 @@
+allowBuilds:
+  esbuild: true
+  sharp: true
+  workerd: true
+
+overrides:
+  css-what: '>=8.1.0'
+  esbuild: '>=0.25.0'
+  undici: '>=6.29.1'
+  zod: '>=4.6.6'
